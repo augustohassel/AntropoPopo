@@ -26,6 +26,11 @@ concurrency:
   group: terraform-infra
   cancel-in-progress: false
 
+env:
+  TERRAFORM_VERSION: '~1.17.0'
+  DEFAULT_GCP_PROJECT_ID: 'antropopopo-app'
+  DEFAULT_GCP_SERVICE_ACCOUNT: 'github-actions-tf@antropopopo-app.iam.gserviceaccount.com'
+
 jobs:
   validate:
     name: Terraform fmt & validate
@@ -40,7 +45,7 @@ jobs:
       - name: Configurar HashiCorp Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: '~1.17.0'
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
 
       - name: Verificar formato (terraform fmt -check)
         run: terraform fmt -check -recursive
@@ -70,19 +75,19 @@ jobs:
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT || 'github-actions-tf@antropopopo-app.iam.gserviceaccount.com' }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT || env.DEFAULT_GCP_SERVICE_ACCOUNT }}
 
       - name: Configurar HashiCorp Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: '~1.17.0'
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
 
       - name: Inicializar con backend remoto en GCS (terraform init)
         run: terraform init
 
       - name: Ejecutar Terraform Plan
         env:
-          TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID || 'antropopopo-app' }}
+          TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID || env.DEFAULT_GCP_PROJECT_ID }}
         run: terraform plan -no-color
 
   apply:
@@ -104,17 +109,17 @@ jobs:
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT || 'github-actions-tf@antropopopo-app.iam.gserviceaccount.com' }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT || env.DEFAULT_GCP_SERVICE_ACCOUNT }}
 
       - name: Configurar HashiCorp Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: '~1.17.0'
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
 
       - name: Inicializar con backend remoto en GCS (terraform init)
         run: terraform init
 
       - name: Aplicar cambios en GCP (terraform apply)
         env:
-          TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID || 'antropopopo-app' }}
+          TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID || env.DEFAULT_GCP_PROJECT_ID }}
         run: terraform apply -auto-approve -no-color

@@ -33,7 +33,6 @@ dev-dist
 
 # Terraform & GCP
 .terraform/
-**/.terraform/*
 *.tfstate
 *.tfstate.*
 crash.log

@@ -52,11 +52,15 @@ gcloud billing accounts list
 # Vincular (reemplazar BILLING_ACCOUNT_ID por el ID listado):
 gcloud billing projects link antropopopo-app --billing-account=BILLING_ACCOUNT_ID
 
-# 5. Generar credenciales ADC para Terraform
+# 5. Habilitar APIs semilla antes del primer bootstrap de Terraform
+gcloud services enable serviceusage.googleapis.com cloudresourcemanager.googleapis.com \
+  --project=antropopopo-app
+
+# 6. Generar credenciales ADC para Terraform
 gcloud auth application-default login
 gcloud auth application-default set-quota-project antropopopo-app
 
-# 6. Crear el bucket de GCS para el estado remoto de Terraform (Free Tier us-central1)
+# 7. Crear el bucket de GCS para el estado remoto de Terraform (Free Tier us-central1)
 gcloud storage buckets create gs://antropopopo-app-tfstate \
   --project=antropopopo-app \
   --location=us-central1 \

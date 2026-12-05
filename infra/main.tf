@@ -113,7 +113,6 @@ resource "google_firebaserules_release" "firestore" {
   depends_on = [
     google_project_service.apis["firebaserules.googleapis.com"],
     google_firestore_database.default,
-    google_firebaserules_ruleset.firestore,
   ]
 }
 
@@ -144,6 +143,10 @@ resource "google_project_iam_member" "github_actions_roles" {
   project = var.project_id
   role    = each.value
   member  = "serviceAccount:${google_service_account.github_actions.email}"
+
+  depends_on = [
+    google_project_service.apis["cloudresourcemanager.googleapis.com"],
+  ]
 }
 
 # 8. Workload Identity Pool y OIDC Provider para GitHub Actions (sin claves JSON)
