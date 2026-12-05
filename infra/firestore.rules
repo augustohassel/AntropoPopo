@@ -1,0 +1,56 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasValidPatientReportPayload(reportId) {
+      return request.resource.data.nutritionistUid == request.auth.uid
+        && request.resource.data.patientEmail is string
+        && request.resource.data.patientEmail.size() > 3
+        && request.resource.data.patientEmail == request.resource.data.patientEmail.lower()
+        && reportId.matches('^' + request.auth.uid + '_.*');
+    }
+
+    // 1. Espacio privado del profesional (Multi-Tenant estricto por UID):
+    // Cada nutricionista autenticado con Google accede únicamente a /users/{uid}/...
+    match /users/{userId}/{document=**} {
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // 2. Proyecciones de informes de solo lectura para pacientes autenticados con Google:
+    // ID determinístico: {nutritionistUid}_{patientId} (sin tomas crudas 'takes' ni 'pin').
+    match /patientReports/{reportId} {
+      allow read: if isAuthenticated()
+        && (
+          resource.data.nutritionistUid == request.auth.uid
+          || (
+            request.auth.token.email_verified == true
+            && request.auth.token.email is string
+            && resource.data.patientEmail == request.auth.token.email.lower()
+          )
+        );
+
+      allow create: if isAuthenticated()
+        && hasValidPatientReportPayload(reportId);
+
+      allow update: if isAuthenticated()
+        && resource.data.nutritionistUid == request.auth.uid
+        && hasValidPatientReportPayload(reportId);
+
+      // Cubre tanto borrado de documentos existentes como limpieza idempotente si resource == null
+      allow delete: if isAuthenticated()
+        && (
+          (resource == null && reportId.matches('^' + request.auth.uid + '_.*'))
+          || (resource != null && resource.data.nutritionistUid == request.auth.uid)
+        );
+    }
+
+    // 3. Denegación global por defecto para cualquier otra ruta o acceso no autenticado
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
