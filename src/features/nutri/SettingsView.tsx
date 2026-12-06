@@ -25,7 +25,6 @@ import {
   exportMeasurementsCSV,
   getProfessionalProfile,
   importBackup,
-  requestPersistentStorage,
   resetDatabase,
   saveProfessionalProfile,
 } from '../../db';
@@ -52,7 +51,6 @@ export const SettingsView: React.FC = () => {
     phone: '',
     email: '',
   });
-  const [isPersisted, setIsPersisted] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(true);
   const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
@@ -75,11 +73,6 @@ export const SettingsView: React.FC = () => {
         email: '',
       }
     );
-
-    if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persisted) {
-      const persisted = await navigator.storage.persisted();
-      setIsPersisted(persisted);
-    }
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -143,16 +136,6 @@ export const SettingsView: React.FC = () => {
     };
     reader.readAsText(file);
     e.target.value = '';
-  };
-
-  const handleRequestPersist = async () => {
-    const res = await requestPersistentStorage();
-    setIsPersisted(res);
-    if (res) {
-      showMessage('Almacenamiento persistente concedido.', true);
-    } else {
-      showMessage('El navegador no permitió almacenamiento persistente.', false);
-    }
   };
 
   const handleReset = async () => {
@@ -406,9 +389,9 @@ export const SettingsView: React.FC = () => {
         <div className="flex items-center gap-2">
           <HardDrive className="w-5 h-5 text-indigo-400" />
           <div>
-            <h3 className="text-sm font-bold text-white">Copias de Seguridad (Zero-Backend)</h3>
+            <h3 className="text-sm font-bold text-white">Copias de Seguridad y Exportación</h3>
             <p className="text-[11px] text-slate-400">
-              Tus datos residen 100% en este dispositivo. Hacé copias regulares.
+              Exportá o restaurá tu historial en formato JSON o CSV en cualquier momento.
             </p>
           </div>
         </div>
@@ -467,24 +450,6 @@ export const SettingsView: React.FC = () => {
             accept=".json"
             className="hidden"
           />
-        </div>
-
-        {/* Persistencia de almacenamiento */}
-        <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs">
-          <div>
-            <span className="text-slate-300 font-semibold block">Almacenamiento Persistente</span>
-            <span className="text-[11px] text-slate-500 block">
-              {isPersisted ? 'Protegido contra desalojo' : 'No persistido'}
-            </span>
-          </div>
-          {!isPersisted && (
-            <button
-              onClick={handleRequestPersist}
-              className="text-xs text-brand-400 hover:underline font-semibold"
-            >
-              Solicitar
-            </button>
-          )}
         </div>
       </div>
 
