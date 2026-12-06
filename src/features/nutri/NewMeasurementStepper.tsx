@@ -26,7 +26,7 @@ import {
   sanitizeDecimalInput,
   sanitizeTakes,
 } from '../../utils/measurementEdit';
-import { db } from '../../db';
+import { saveMeasurementToDb } from '../../db';
 
 interface NewMeasurementStepperProps {
   patient: Patient;
@@ -203,7 +203,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
       const newId = `meas-${Date.now()}`;
       const now = Date.now();
 
-      await db.measurements.add({
+      await saveMeasurementToDb({
         id: newId,
         patientId: patient.id,
         date: measurementDate,

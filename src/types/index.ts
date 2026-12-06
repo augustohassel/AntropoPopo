@@ -7,6 +7,9 @@ export type Sex = 'M' | 'F';
 /** Modo de uso de la app en este dispositivo */
 export type AppMode = 'nutri' | 'patient';
 
+/** Rol seleccionado al autenticarse con Google */
+export type UserRole = 'professional' | 'patient';
+
 /** Método de estimación de % graso que ve el paciente */
 export type FatMethod = 'DW' | 'WITHERS';
 
@@ -52,12 +55,15 @@ export interface ProfessionalProfile {
   license?: string;
   phone?: string;
   email?: string;
+  updatedAt?: number;
 }
 
 export interface Patient {
   /** UUID generado en el dispositivo del nutricionista; se conserva al compartir */
   id: string;
   name: string;
+  /** Correo electrónico normalizado en minúsculas para acceso del paciente con Google */
+  email?: string;
   sex: Sex;
   /** YYYY-MM-DD */
   birthDate: string;
@@ -146,5 +152,27 @@ export interface SharedReportPayload {
   professional?: ProfessionalProfile;
   measurements: Measurement[];
   exportedAt: string;
+}
+
+/** Proyección sanitizada de solo lectura almacenada en /patientReports/{nutritionistUid}_{patientId} */
+export interface PatientReportProjection {
+  /** ID determinístico: `${nutritionistUid}_${patientId}` */
+  id: string;
+  nutritionistUid: string;
+  patientId: string;
+  /** Correo electrónico del paciente normalizado en minúsculas */
+  patientEmail: string;
+  patient: {
+    id: string;
+    name: string;
+    sex: Sex;
+    birthDate: string;
+    isAthlete: boolean;
+    primaryFatMethod: FatMethod;
+  };
+  professional?: ProfessionalProfile;
+  /** Mediciones sanitizadas sin tomas crudas (`takes`) */
+  measurements: Array<Omit<Measurement, 'takes'>>;
+  updatedAt: number;
 }
 

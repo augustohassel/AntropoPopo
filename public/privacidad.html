@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Política de Privacidad — AntropoPopo</title>
+    <meta
+      name="description"
+      content="Política de privacidad de AntropoPopo: tratamiento de cuenta Google, almacenamiento local-first, Cloud Firestore y portal del paciente."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #475569;
+        --brand: #0d9488;
+        --brand-soft: rgba(13, 148, 136, 0.1);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #020617;
+          --card: #0f172a;
+          --border: #1e293b;
+          --text: #f1f5f9;
+          --muted: #94a3b8;
+          --brand: #2dd4bf;
+          --brand-soft: rgba(45, 212, 191, 0.12);
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu,
+          Cantarell, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.65;
+        padding: 24px 16px 48px;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 32px 28px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 18px;
+        margin-bottom: 24px;
+        border-bottom: 1px solid var(--border);
+      }
+      .badge {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--brand);
+        background: var(--brand-soft);
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+      h1 {
+        margin: 8px 0 4px;
+        font-size: 1.75rem;
+        line-height: 1.25;
+      }
+      h2 {
+        margin-top: 28px;
+        margin-bottom: 8px;
+        font-size: 1.1rem;
+        color: var(--text);
+      }
+      p,
+      li {
+        color: var(--muted);
+        font-size: 0.96rem;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      a {
+        color: var(--brand);
+        text-decoration: none;
+        font-weight: 600;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .nav-links {
+        display: flex;
+        gap: 16px;
+        font-size: 0.9rem;
+      }
+      footer {
+        margin-top: 32px;
+        padding-top: 18px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <span class="badge">AntropoPopo · Privacidad</span>
+          <h1>Política de Privacidad</h1>
+          <p style="margin: 0; font-size: 0.85rem;">Última actualización: 6 de diciembre de 2026</p>
+        </div>
+        <nav class="nav-links" aria-label="Navegación legal">
+          <a href="/">← Volver a la app</a>
+          <a href="/terminos.html">Términos y Condiciones</a>
+        </nav>
+      </header>
+
+      <p>
+        En <strong>AntropoPopo</strong> (<code>https://antropo.hasselpunk.com/</code>) respetamos la
+        privacidad de los profesionales de la nutrición y de sus pacientes. Esta política explica qué
+        datos procesa la aplicación, cómo se almacenan y qué controles tenés en todo momento.
+      </p>
+
+      <h2>1. Datos de cuenta Google (OAuth / Firebase Auth)</h2>
+      <p>
+        Cuando decidís iniciar sesión con Google (en modo <strong>Profesional</strong> o
+        <strong>Paciente</strong>), solicitamos únicamente los datos básicos de identidad de Google
+        (<code>openid</code>, <code>email</code> y <code>profile</code>): identificador único
+        (<code>UID</code>), nombre para mostrar, dirección de correo electrónico verificada y foto de
+        perfil. No accedemos a correos, contactos, archivos de Drive ni a ningún otro servicio de tu
+        cuenta Google.
+      </p>
+
+      <h2>2. Almacenamiento Local-First y Cloud Firestore</h2>
+      <ul>
+        <li>
+          <strong>Modo Local (sin iniciar sesión)</strong>: los datos de pacientes, mediciones ISAK
+          Nivel 1 y perfil profesional permanecen exclusivamente en la base local
+          (<code>IndexedDB</code>) de tu navegador.
+        </li>
+        <li>
+          <strong>Modo Profesional con Google</strong>: tus datos se sincronizan en tu espacio
+          privado en Google Cloud Firestore (<code>/users/{uid}/...</code>), accesible únicamente por
+          tu cuenta autenticada mediante reglas de seguridad estrictas por <code>UID</code>.
+        </li>
+        <li>
+          <strong>Portal del Paciente</strong>: únicamente cuando el profesional registra el correo
+          electrónico del paciente en su ficha y mantiene su sesión de Google activa, se genera una
+          proyección de solo lectura (<code>/patientReports</code>) con los valores finales de
+          medición y los datos del profesional evaluador. Nunca se exponen las tomas crudas
+          intermedias (<code>takes</code>) ni el PIN de cifrado. Solo puede leerla el profesional
+          propietario o el paciente autenticado con ese correo verificado.
+        </li>
+        <li>
+          <strong>Enlaces cifrados con PIN (<code>#import=</code>)</strong>: como alternativa
+          offline, el profesional puede generar enlaces cuyo contenido se cifra de extremo a extremo
+          en el navegador con AES-GCM y el PIN del paciente, viajando únicamente en el fragmento
+          <code>#</code> de la URL.
+        </li>
+      </ul>
+
+      <h2>3. Finalidad y no cesión a terceros</h2>
+      <p>
+        Los datos almacenados se utilizan exclusivamente para brindar las funciones de registro
+        antropométrico, sincronización entre dispositivos del profesional y visualización de
+        resultados para el paciente. <strong>AntropoPopo no vende, alquila ni comparte datos</strong>
+        con terceros ni los utiliza para publicidad o perfilado comercial.
+      </p>
+
+      <h2>4. Control, revocación y eliminación de datos</h2>
+      <ul>
+        <li>
+          El profesional puede editar o quitar el correo electrónico de un paciente en cualquier
+          momento para revocar inmediatamente su acceso al Portal del Paciente.
+        </li>
+        <li>
+          Al eliminar un paciente desde la aplicación, se eliminan en cascada sus datos y mediciones
+          locales, en la nube y su proyección del Portal del Paciente.
+        </li>
+        <li>
+          Podés exportar tus datos en formato JSON o CSV, cerrar sesión o borrar todos los datos
+          locales del dispositivo desde la sección <strong>Ajustes</strong>.
+        </li>
+      </ul>
+
+      <h2>5. Contacto</h2>
+      <p>
+        Si tenés consultas sobre privacidad o querés solicitar la eliminación de datos asociados a tu
+        cuenta, escribinos a
+        <a href="mailto:augusto.hassel@gmail.com">augusto.hassel@gmail.com</a>.
+      </p>
+
+      <footer>
+        <span>© 2026 AntropoPopo</span>
+        <a href="/terminos.html">Ver Términos y Condiciones</a>
+      </footer>
+    </main>
+  </body>
+</html>

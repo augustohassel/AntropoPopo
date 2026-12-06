@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronLeft, Eye } from 'lucide-react';
+import { AlertCircle, ChevronLeft, Eye, X } from 'lucide-react';
 import { db, initializeDatabase, getProfessionalProfile } from './db';
 import { SharedReportPayload } from './types';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { Header } from './components/layout/Header';
 import { BottomNav, NutriTab, PatientTab } from './components/layout/BottomNav';
 import { PatientList } from './features/nutri/PatientList';
@@ -11,12 +12,21 @@ import { MeasurementDetail } from './features/nutri/MeasurementDetail';
 import { SettingsView } from './features/nutri/SettingsView';
 import { OnboardingView } from './features/nutri/OnboardingView';
 import { PatientDashboard } from './features/patient/PatientDashboard';
+import { PatientPortalView } from './features/patient/PatientPortalView';
 import { ImportModal } from './features/patient/ImportModal';
 import { extractImportTokenFromHash } from './utils/crypto';
 
 const getSessionCacheKey = (token: string) => `antropopopo_shared_${token.slice(0, 32)}`;
 
-export const App: React.FC = () => {
+const AppContent: React.FC = () => {
+  const {
+    user,
+    role,
+    loading: authLoading,
+    syncStatus,
+    authError,
+    clearAuthError,
+  } = useAuth();
   const [currentNutriTab, setCurrentNutriTab] = useState<NutriTab>('patients');
   const [currentPatientTab, setCurrentPatientTab] = useState<PatientTab>('summary');
 
@@ -54,12 +64,8 @@ export const App: React.FC = () => {
   const measurements = useLiveQuery(() => db.measurements.toArray(), []);
   const professional = useLiveQuery(() => getProfessionalProfile(), [], 'loading' as const);
 
-  // Inicialización de base de datos y detección de token en URL #
+  // Detección de token legado en URL #
   useEffect(() => {
-    initializeDatabase().then(() => {
-      setIsDbReady(true);
-    });
-
     const checkHash = () => {
       if (typeof window !== 'undefined') {
         const token = extractImportTokenFromHash(window.location.hash);
@@ -82,6 +88,16 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('hashchange', checkHash);
   }, []);
 
+  // Inicialización de Dexie únicamente en flujo profesional (nunca en vista paciente ni #import=)
+  useEffect(() => {
+    if (importToken || (user && role === 'patient') || isDbReady) {
+      return;
+    }
+    void initializeDatabase().then(() => {
+      setIsDbReady(true);
+    });
+  }, [importToken, isDbReady, role, user]);
+
   const handleUnlockSharedReport = (payload: SharedReportPayload) => {
     setSharedReport(payload);
     setCurrentPatientTab('summary');
@@ -97,7 +113,6 @@ export const App: React.FC = () => {
   const handleSelectPatient = (patientId: string) => {
     setActivePatientId(patientId);
     setIsPreviewingAsPatient(false);
-    // Si tiene mediciones, abrir la última medición directamente
     const patientMeas = (measurements ?? [])
       .filter((m) => m.patientId === patientId)
       .sort(
@@ -142,7 +157,28 @@ export const App: React.FC = () => {
     setCurrentNutriTab('patients');
   };
 
-  // ──────────────── 1. VISTA WEB EFÍMERA DEL PACIENTE VÍA ENLACE (#import=...) ────────────────
+  const renderAuthErrorBanner = () =>
+    authError ? (
+      <div role="alert" className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-3">
+        <div className="rounded-2xl bg-amber-500/15 border border-amber-500/40 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span>{authError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={clearAuthError}
+            className="p-1 text-amber-300/80 hover:text-white shrink-0"
+            title="Cerrar aviso"
+            aria-label="Cerrar aviso de autenticación"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    ) : null;
+
+  // ──────────────── 1. VISTA WEB EFÍMERA LEGADA DEL PACIENTE VÍA ENLACE (#import=...) ────────────────
   if (importToken) {
     if (!sharedReport) {
       return (
@@ -158,7 +194,7 @@ export const App: React.FC = () => {
 
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-brand-500/30 selection:text-brand-100">
-        <Header subtitle="Informe Antropométrico Personal" />
+        <Header subtitle="Informe Antropométrico Personal" hideAuthControls />
 
         <main className="flex-1 w-full max-w-lg mx-auto">
           <PatientDashboard
@@ -180,20 +216,50 @@ export const App: React.FC = () => {
     );
   }
 
-  if (!isDbReady || professional === 'loading') {
+  // ──────────────── 2. PORTAL AUTENTICADO DEL PACIENTE (GOOGLE SIGN-IN) ────────────────
+  if (user && role === 'patient') {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-400 space-y-3">
-        <div className="w-10 h-10 border-4 border-brand-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs font-semibold tracking-wide">Iniciando AntropoPopo...</p>
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-brand-500/30 selection:text-brand-100">
+        <Header subtitle="Portal del Paciente" />
+        {renderAuthErrorBanner()}
+
+        <main className="flex-1 w-full max-w-lg md:max-w-3xl mx-auto">
+          <PatientPortalView currentTab={currentPatientTab} />
+        </main>
+
+        <BottomNav
+          appMode="patient"
+          currentNutriTab={currentNutriTab}
+          currentPatientTab={currentPatientTab}
+          onSelectNutriTab={() => {}}
+          onSelectPatientTab={setCurrentPatientTab}
+        />
       </div>
     );
   }
 
-  // ──────────────── 2. ONBOARDING INICIAL DEL PROFESIONAL (SIN DATOS PRECARGADOS) ────────────────
+  const isWaitingInitialCloudSync =
+    Boolean(user) &&
+    role === 'professional' &&
+    (syncStatus === 'migrating' || syncStatus === 'connecting');
+
+  if (!isDbReady || professional === 'loading' || authLoading || isWaitingInitialCloudSync) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-400 space-y-3">
+        <div className="w-10 h-10 border-4 border-brand-500 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs font-semibold tracking-wide">
+          {isWaitingInitialCloudSync ? 'Sincronizando tu cuenta...' : 'Iniciando AntropoPopo...'}
+        </p>
+      </div>
+    );
+  }
+
+  // ──────────────── 3. ONBOARDING INICIAL DEL PROFESIONAL / SELECTOR DE ROL ────────────────
   if (professional === null) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-brand-500/30 selection:text-brand-100">
-        <Header subtitle="Configuración Inicial del Profesional" />
+        <Header subtitle="Acceso y Configuración Inicial" />
+        {renderAuthErrorBanner()}
         <main className="flex-1 w-full max-w-lg mx-auto">
           <OnboardingView />
         </main>
@@ -201,7 +267,7 @@ export const App: React.FC = () => {
     );
   }
 
-  // ──────────────── 3. PREVISUALIZACIÓN "VER COMO PACIENTE" DESDE EL NUTRICIONISTA ────────────────
+  // ──────────────── 4. PREVISUALIZACIÓN "VER COMO PACIENTE" DESDE EL NUTRICIONISTA ────────────────
   if (isPreviewingAsPatient && activeMeasurementId) {
     const activeMeas = measurements?.find((m) => m.id === activeMeasurementId);
     const activePat = patients?.find((p) => p.id === activeMeas?.patientId);
@@ -212,6 +278,7 @@ export const App: React.FC = () => {
       return (
         <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-brand-500/30 selection:text-brand-100">
           <Header subtitle="Vista Previa · Informe del Paciente" />
+          {renderAuthErrorBanner()}
 
           <div className="bg-brand-500/10 border-b border-brand-500/20 px-4 py-2">
             <div className="max-w-6xl mx-auto flex items-center justify-between">
@@ -251,13 +318,14 @@ export const App: React.FC = () => {
     }
   }
 
-  // ──────────────── 4. APLICACIÓN PRINCIPAL DEL NUTRICIONISTA ────────────────
+  // ──────────────── 5. APLICACIÓN PRINCIPAL DEL NUTRICIONISTA ────────────────
   const targetPatientForStepper =
     patients?.find((p) => p.id === activePatientId) ?? patients?.[0];
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-brand-500/30 selection:text-brand-100">
       <Header subtitle="Gestión Profesional ISAK Nivel 1" />
+      {renderAuthErrorBanner()}
 
       <main className="flex-1 w-full max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto transition-all">
         {currentNutriTab === 'patients' && (
@@ -355,6 +423,12 @@ export const App: React.FC = () => {
   );
 };
 
+export const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  );
+};
+
 export default App;
-
-

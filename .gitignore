@@ -25,3 +25,26 @@ dev-dist
 *.sln
 *.sw?
 *.tsbuildinfo
+
+# Variables de entorno locales (nunca versionar secretos ni credenciales)
+.env
+.env.local
+.env.*.local
+
+# Terraform & GCP
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!infra/terraform.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*service-account*.json
+*-credentials.json
+application_default_credentials.json
+

@@ -35,17 +35,20 @@ Este documento registra la jerga funcional, entidades de negocio y conceptos ant
 - **Alcance / Propósito**: Indicador regional de seguimiento de masa muscular apendicular entre mediciones.
 - **Lo que NO es**: No descuenta el área ósea humeral (corresponde al área muscular total sin corrección ósea de género).
 
-### Aplicación del Nutricionista vs. Vista Web Efímera del Paciente
-- **Definición**: Separación clara de responsabilidades según el punto de entrada a la aplicación:
-  - **Aplicación del Nutricionista (`/`)**: La PWA instalada o abierta en la raíz está 100% dedicada al trabajo clínico del profesional (gestión de pacientes con PIN autogenerado, carga guiada con Stepper ISAK, previsualización *"Ver como paciente"*, generación de enlaces cifrados y copias de seguridad en `IndexedDB`).
-  - **Vista Web Efímera del Paciente (`#import=...`)**: Cuando se accede mediante un enlace compartido, la web presenta una pantalla de desbloqueo por PIN y renderiza exclusivamente el informe interactivo del paciente (Resumen con variables ISAK y notas, Somatocarta y Evolución temporal) en memoria y `sessionStorage`, conservando el hash en la URL sin escribir datos en `IndexedDB`.
-- **Alcance / Propósito**: Evita mezclar perfiles en un mismo almacenamiento local y permite al paciente consultar su informe completo directamente desde el enlace enviado por el profesional sin pasos de importación ni controles de nutricionista.
-- **Lo que NO es**: No son cuentas autenticadas contra un servidor ni modos conmutables manualmente dentro de la misma sesión local.
+### Autenticación Dual con Google (Profesional vs. Paciente)
+- **Definición**: Mecanismo de acceso mediante cuenta de Google (Identity Platform / Firebase Auth) con selección explícita de rol entre **Profesional** (nutricionista evaluador) y **Paciente** (persona evaluada). Sin sesión iniciada o sin variables de configuración cloud, la aplicación continúa operando en modo **Profesional Local-First** sobre `IndexedDB`.
+- **Alcance / Propósito**: Permite que el profesional sincronice sus pacientes y mediciones entre dispositivos en su espacio privado en la nube (`/users/{uid}/...`) con soporte offline, y que el paciente acceda a su historial completo actualizado iniciando sesión con el mismo correo de Google que su nutricionista registró en su ficha. Un mismo correo electrónico puede alternar entre ambos roles sin mezclar sus datos locales con las proyecciones de lectura.
+- **Lo que NO es**: No exige crear contraseñas propias ni reemplaza el almacenamiento local offline del profesional; tampoco otorga al paciente permisos de escritura ni acceso al espacio privado del nutricionista.
 
-### Enlace Compartido Cifrado (`#import=...`)
-- **Definición**: URL generada por el nutricionista cuyo fragmento hash (`#`) contiene los datos del paciente, del profesional evaluador y el historial de valores finales de medición cifrados con **AES-GCM (Web Crypto API)** utilizando una clave derivada del PIN de 4 dígitos del paciente mediante PBKDF2.
-- **Alcance / Propósito**: Actúa como única fuente de verdad autocontenida para que el paciente visualice su informe antropométrico completo en el navegador (pudiendo guardarlo en favoritos o abrirlo desde WhatsApp en cualquier momento) sin pasar por ningún servidor intermedio y asegurando que el fragmento `#` nunca sea enviado en peticiones HTTP.
-- **Lo que NO es**: No es un enlace de sincronización en vivo con una nube ni requiere importar datos en una base de datos local del paciente; cada enlace representa una instantánea autocontenida e inmutable de las mediciones incluidas al momento de generarlo.
+### Portal Autenticado del Paciente y Proyección de Informe (`patientReports`)
+- **Definición**: Vista en solo lectura a la que accede el paciente al iniciar sesión con su cuenta de Google en modo **Paciente**. Consume documentos sanitizados almacenados en la colección `/patientReports/{nutritionistUid}_{patientId}`, generados y actualizados automáticamente por el profesional autenticado cuando la ficha del paciente posee un correo electrónico (`email`) válido.
+- **Alcance / Propósito**: Ofrece al paciente su Resumen con variables ISAK medidas, Somatocarta interactiva y Evolución temporal siempre actualizados tras cada consulta, sin depender del reenvío manual de enlaces y soportando consultas de múltiples profesionales. Al eliminar el paciente o quitar su correo de la ficha, la proyección se elimina automáticamente revocando el acceso.
+- **Lo que NO es**: No expone tomas crudas ISAK (`takes`), PIN de cifrado ni datos de otros pacientes del profesional; las reglas de seguridad de Firestore validan `email_verified` y coincidencia exacta con el correo normalizado en minúsculas.
+
+### Enlace Compartido Cifrado Legado (`#import=...`) y Vista Efímera
+- **Definición**: URL autocontenida generada por el nutricionista cuyo fragmento hash (`#`) transporta los datos del paciente, del profesional evaluador y el historial de valores finales cifrados con **AES-GCM (Web Crypto API)** mediante una clave derivada del PIN de 4 dígitos del paciente (PBKDF2). Al abrirla, se desbloquea en memoria y `sessionStorage` sin escribir en `IndexedDB`.
+- **Alcance / Propósito**: Actúa como respaldo (*fallback*) 100% offline/Zero-Backend para pacientes sin correo electrónico cargado o profesionales operando sin conexión/sesión cloud, y preserva compatibilidad retroactiva con enlaces históricos ya enviados por WhatsApp.
+- **Lo que NO es**: No se sincroniza en vivo con consultas futuras; cada enlace `#import=` representa una instantánea inmutable de las mediciones incluidas al generarlo.
 
 ### Plantilla de Controles CSV
 - **Definición**: Archivo de texto plano delimitado por comas (`.csv`) con las cabeceras estándar del protocolo ISAK Nivel 1 y datos demográficos del paciente (`Paciente`, `Sexo`, `Fecha de Nacimiento`, `Fecha de Medición`, variables antropométricas y notas). Puede generarse de forma **genérica** (en blanco con fila de referencia) o **contextualizada** (pre-completada con la identidad de un paciente específico desde su ficha).

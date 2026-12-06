@@ -1,14 +1,24 @@
 import React, { useState, useRef } from 'react';
-import { Stethoscope, Upload, ArrowRight, CheckCircle2, AlertTriangle } from 'lucide-react';
+import {
+  Stethoscope,
+  Upload,
+  ArrowRight,
+  CheckCircle2,
+  AlertTriangle,
+  User,
+  LogIn,
+} from 'lucide-react';
 import { importBackup, saveProfessionalProfile } from '../../db';
 import { ProfessionalProfile } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 export const OnboardingView: React.FC = () => {
+  const { isFirebaseAvailable, user, signInWithGoogle } = useAuth();
   const [profile, setProfile] = useState<ProfessionalProfile>({
-    name: '',
+    name: user?.displayName ?? '',
     license: '',
     phone: '',
-    email: '',
+    email: user?.email ?? '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -53,6 +63,60 @@ export const OnboardingView: React.FC = () => {
 
   return (
     <div className="px-4 py-8 sm:px-6 max-w-md mx-auto animate-fade-up space-y-5">
+      {/* Selector Dual de Acceso con Google (cuando Firebase está configurado y no hay sesión activa) */}
+      {isFirebaseAvailable && !user && (
+        <div className="glass-panel p-5 rounded-2xl border border-brand-500/30 space-y-3.5 shadow-2xl">
+          <div className="text-center space-y-1">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-400">
+              Acceso con Google
+            </span>
+            <h2 className="text-base font-bold text-white">
+              ¿Cómo querés ingresar a AntropoPopo?
+            </h2>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              Elegí tu perfil para sincronizar tus datos o consultar tus informes desde cualquier dispositivo.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => void signInWithGoogle('professional')}
+              className="p-3.5 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/40 text-left transition-all space-y-1"
+            >
+              <div className="flex items-center justify-between">
+                <Stethoscope className="w-5 h-5 text-brand-400" />
+                <LogIn className="w-3.5 h-3.5 text-brand-400" />
+              </div>
+              <span className="block text-xs font-bold text-white">
+                Soy Profesional
+              </span>
+              <span className="block text-[10px] text-slate-400 leading-snug">
+                Gestioná pacientes y sincronizá en la nube
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void signInWithGoogle('patient')}
+              className="p-3.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-left transition-all space-y-1"
+            >
+              <div className="flex items-center justify-between">
+                <User className="w-5 h-5 text-sky-400" />
+                <LogIn className="w-3.5 h-3.5 text-sky-400" />
+              </div>
+              <span className="block text-xs font-bold text-white">
+                Soy Paciente
+              </span>
+              <span className="block text-[10px] text-slate-400 leading-snug">
+                Consultá tus mediciones y evolución
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Configuración Inicial del Profesional (Local-First o primer ingreso profesional) */}
       <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-5 shadow-2xl">
         <div className="flex flex-col items-center text-center space-y-2 pb-4 border-b border-slate-800">
           <div className="w-12 h-12 rounded-2xl bg-brand-500/15 border border-brand-500/30 flex items-center justify-center">
@@ -60,7 +124,7 @@ export const OnboardingView: React.FC = () => {
           </div>
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-brand-400">
-              Paso 1 de 2 · Configuración Inicial
+              {user ? 'Completá tu Perfil Profesional' : 'Modo Profesional Local · Paso 1 de 2'}
             </span>
             <h2 className="text-lg font-bold text-white mt-0.5">
               Configurá tu Perfil Profesional
@@ -104,7 +168,7 @@ export const OnboardingView: React.FC = () => {
                 value={profile.license ?? ''}
                 onChange={(e) => setProfile({ ...profile, license: e.target.value })}
                 placeholder="Ej. MN 12345 · ISAK 1"
-                className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
               />
             </div>
             <div>
@@ -116,7 +180,7 @@ export const OnboardingView: React.FC = () => {
                 value={profile.phone ?? ''}
                 onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
                 placeholder="Ej. +54 9 11 ..."
-                className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
               />
             </div>
           </div>
@@ -165,6 +229,16 @@ export const OnboardingView: React.FC = () => {
             className="hidden"
           />
         </div>
+      </div>
+
+      <div className="flex items-center justify-center gap-3 text-[11px] text-slate-500">
+        <a href="/privacidad.html" className="hover:text-brand-400 underline-offset-2 hover:underline">
+          Política de Privacidad
+        </a>
+        <span>·</span>
+        <a href="/terminos.html" className="hover:text-brand-400 underline-offset-2 hover:underline">
+          Términos y Condiciones
+        </a>
       </div>
     </div>
   );

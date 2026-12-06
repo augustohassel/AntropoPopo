@@ -1,9 +1,18 @@
 import Dexie, { Table } from 'dexie';
 import { BackupData, Measurement, Patient, ProfessionalProfile } from '../types';
+import {
+  CollectionDelta,
+  IAntropoRepository,
+  IPatientReportRepository,
+  isValidEmail,
+  normalizePatientEmail,
+} from './repositories/antropo-repository.interface';
+import { DexieAntropoRepository } from './repositories/dexie-antropo-repository';
+import { CSV_HEADERS } from '../utils/csv';
 
 export interface SettingEntry {
   key: string;
-  value: any;
+  value: unknown;
 }
 
 export class AntropoPopoDatabase extends Dexie {
@@ -27,6 +36,93 @@ export const INITIALIZED_KEY = 'antropopopo_has_initialized_v1';
 export const PROFESSIONAL_KEY = 'professional_profile';
 export const APP_MODE_KEY = 'app_mode';
 
+const localRepository = new DexieAntropoRepository(db);
+let activeCloudRepo: IAntropoRepository | null = null;
+let activeReportRepo: IPatientReportRepository | null = null;
+
+export function getLocalAntropoRepository(): IAntropoRepository {
+  return localRepository;
+}
+
+export function setActiveCloudRepositories(
+  cloudRepo: IAntropoRepository | null,
+  reportRepo: IPatientReportRepository | null
+): void {
+  activeCloudRepo = cloudRepo;
+  activeReportRepo = reportRepo;
+}
+
+export function getActiveCloudRepository(): IAntropoRepository | null {
+  return activeCloudRepo;
+}
+
+export function getActivePatientReportRepository(): IPatientReportRepository | null {
+  return activeReportRepo;
+}
+
+/**
+ * Sincroniza la proyección `/patientReports/{uid}_{patientId}` para un paciente puntual.
+ * Si el paciente no tiene email válido, elimina la proyección (revoca acceso).
+ */
+export async function syncPatientReportForPatientId(patientId: string): Promise<void> {
+  if (!activeReportRepo) return;
+  const patient = await db.patients.get(patientId);
+  if (!patient) {
+    await activeReportRepo.deleteReport(patientId);
+    return;
+  }
+  const [measurements, professional] = await Promise.all([
+    db.measurements.where('patientId').equals(patientId).toArray(),
+    getProfessionalProfile(),
+  ]);
+  await activeReportRepo.upsertReport(patient, measurements, professional);
+}
+
+async function runCloudTaskSafely(task: () => Promise<void>): Promise<void> {
+  try {
+    await task();
+  } catch {
+    // Los errores de nube ya son notificados vía callback del repositorio sin bloquear el guardado local
+  }
+}
+
+/**
+ * Aplica deltas incrementales recibidos por `onSnapshot` hacia Dexie sin disparar escrituras a Firestore
+ * y sin borrar registros locales pendientes o afectados por errores de red/403.
+ */
+export async function applyRemoteProfileToLocal(
+  profile: ProfessionalProfile | null
+): Promise<void> {
+  if (!profile) return;
+  await localRepository.saveProfile(profile);
+}
+
+export async function applyRemotePatientsDeltaToLocal(
+  delta: CollectionDelta<Patient>
+): Promise<void> {
+  await db.transaction('rw', db.patients, async () => {
+    if (delta.removedIds.length > 0) {
+      await db.patients.bulkDelete(delta.removedIds);
+    }
+    if (delta.upserted.length > 0) {
+      await db.patients.bulkPut(delta.upserted);
+    }
+  });
+}
+
+export async function applyRemoteMeasurementsDeltaToLocal(
+  delta: CollectionDelta<Measurement>
+): Promise<void> {
+  await db.transaction('rw', db.measurements, async () => {
+    if (delta.removedIds.length > 0) {
+      await db.measurements.bulkDelete(delta.removedIds);
+    }
+    if (delta.upserted.length > 0) {
+      await db.measurements.bulkPut(delta.upserted);
+    }
+  });
+}
+
 /**
  * Solicita almacenamiento persistente al navegador para prevenir desalojo
  */
@@ -41,19 +137,17 @@ export async function requestPersistentStorage(): Promise<boolean> {
  * Inicializa la base de datos y limpia posibles datos semilla heredados
  */
 export async function initializeDatabase(): Promise<void> {
-  // Pedir almacenamiento persistente de forma no bloqueante
   requestPersistentStorage().catch(() => {});
 
-  // Limpiar perfil profesional semilla heredado ('Francis Holway') si nunca fue personalizado
   const profRow = await db.settings.get(PROFESSIONAL_KEY);
+  const profVal = profRow?.value as ProfessionalProfile | undefined;
   if (
-    profRow?.value?.name === 'Francis Holway' &&
-    profRow?.value?.email === 'fholway@hotmail.com'
+    profVal?.name === 'Francis Holway' &&
+    profVal?.email === 'fholway@hotmail.com'
   ) {
     await db.settings.delete(PROFESSIONAL_KEY);
   }
 
-  // Limpiar atributo professional incrustado en el paciente de muestra si existía
   const samplePatient = await db.patients.get('patient-augusto-sample');
   if (samplePatient?.professional) {
     const { professional: _removed, ...rest } = samplePatient;
@@ -65,22 +159,131 @@ export async function initializeDatabase(): Promise<void> {
  * Obtiene el perfil del profesional (o null si aún no fue configurado)
  */
 export async function getProfessionalProfile(): Promise<ProfessionalProfile | null> {
-  const row = await db.settings.get(PROFESSIONAL_KEY);
-  const val = row?.value as ProfessionalProfile | undefined;
-  if (!val || !val.name?.trim()) {
-    return null;
-  }
-  return val;
+  return await localRepository.getProfile();
 }
 
 /**
- * Guarda el perfil del profesional
+ * Guarda el perfil del profesional en Dexie y, si hay sesión cloud, en Firestore + proyecciones
  */
-export async function saveProfessionalProfile(profile: ProfessionalProfile): Promise<void> {
-  await db.settings.put({
-    key: PROFESSIONAL_KEY,
-    value: profile,
+export async function saveProfessionalProfile(
+  profile: ProfessionalProfile,
+  options?: { skipCloudSync?: boolean }
+): Promise<ProfessionalProfile> {
+  const saved = await localRepository.saveProfile({
+    ...profile,
+    updatedAt: Date.now(),
   });
+
+  if (!options?.skipCloudSync && activeCloudRepo) {
+    const cloud = activeCloudRepo;
+    void runCloudTaskSafely(async () => {
+      await cloud.saveProfile(saved);
+      if (activeReportRepo) {
+        const patients = await db.patients.toArray();
+        for (const p of patients) {
+          if (p.email && isValidEmail(p.email)) {
+            await syncPatientReportForPatientId(p.id);
+          }
+        }
+      }
+    });
+  }
+
+  return saved;
+}
+
+/**
+ * Crea o actualiza un paciente en Dexie y sincroniza Firestore + `/patientReports/{uid}_{patientId}`
+ */
+export async function savePatientToDb(
+  patient: Patient,
+  options?: { skipCloudSync?: boolean }
+): Promise<Patient> {
+  const normalized: Patient = {
+    ...patient,
+    email: normalizePatientEmail(patient.email),
+    updatedAt: Date.now(),
+  };
+
+  const saved = await localRepository.savePatient(normalized);
+
+  if (!options?.skipCloudSync && activeCloudRepo) {
+    const cloud = activeCloudRepo;
+    void runCloudTaskSafely(async () => {
+      await cloud.savePatient(saved);
+      await syncPatientReportForPatientId(saved.id);
+    });
+  }
+
+  return saved;
+}
+
+/**
+ * Elimina un paciente y todas sus mediciones en cascada (Dexie + `/users/{uid}` + `/patientReports/{uid}_{patientId}`)
+ */
+export async function deletePatientFromDb(
+  patientId: string,
+  options?: { skipCloudSync?: boolean }
+): Promise<void> {
+  await localRepository.deletePatient(patientId);
+
+  if (!options?.skipCloudSync) {
+    const cloud = activeCloudRepo;
+    const reports = activeReportRepo;
+    void runCloudTaskSafely(async () => {
+      if (cloud) {
+        await cloud.deletePatient(patientId);
+      }
+      if (reports) {
+        await reports.deleteReport(patientId);
+      }
+    });
+  }
+}
+
+/**
+ * Crea o actualiza una medición en Dexie y sincroniza Firestore + proyección del paciente si tiene email
+ */
+export async function saveMeasurementToDb(
+  measurement: Measurement,
+  options?: { skipCloudSync?: boolean }
+): Promise<Measurement> {
+  const canonical: Measurement = {
+    ...measurement,
+    updatedAt: Date.now(),
+  };
+  const saved = await localRepository.saveMeasurement(canonical);
+
+  if (!options?.skipCloudSync && activeCloudRepo) {
+    const cloud = activeCloudRepo;
+    void runCloudTaskSafely(async () => {
+      await cloud.saveMeasurement(saved);
+      await syncPatientReportForPatientId(saved.patientId);
+    });
+  }
+
+  return saved;
+}
+
+/**
+ * Elimina una medición en Dexie y sincroniza Firestore + proyección del paciente
+ */
+export async function deleteMeasurementFromDb(
+  measurementId: string,
+  options?: { skipCloudSync?: boolean }
+): Promise<void> {
+  const existing = await db.measurements.get(measurementId);
+  await localRepository.deleteMeasurement(measurementId);
+
+  if (!options?.skipCloudSync && activeCloudRepo) {
+    const cloud = activeCloudRepo;
+    void runCloudTaskSafely(async () => {
+      await cloud.deleteMeasurement(measurementId);
+      if (existing?.patientId) {
+        await syncPatientReportForPatientId(existing.patientId);
+      }
+    });
+  }
 }
 
 /**
@@ -112,31 +315,6 @@ export async function exportMeasurementsCSV(): Promise<string> {
 
   const patientMap = new Map(patients.map((p) => [p.id, p]));
 
-  const headers = [
-    'Paciente',
-    'Sexo',
-    'Fecha de Nacimiento',
-    'Fecha de Medición',
-    'Peso (kg)',
-    'Talla (cm)',
-    'Humeral (cm)',
-    'Femoral (cm)',
-    'Brazo Relajado (cm)',
-    'Brazo Flexionado (cm)',
-    'Cintura (cm)',
-    'Cadera (cm)',
-    'Pantorrilla (cm)',
-    'Tríceps (mm)',
-    'Subescapular (mm)',
-    'Bíceps (mm)',
-    'Cresta Ilíaca (mm)',
-    'Supraespinal (mm)',
-    'Abdominal (mm)',
-    'Muslo Medial (mm)',
-    'Pantorrilla (mm)',
-    'Notas',
-  ];
-
   const rows = measurements.map((m) => {
     const p = patientMap.get(m.patientId);
     const f = m.finals;
@@ -163,48 +341,80 @@ export async function exportMeasurementsCSV(): Promise<string> {
       f.thigh ?? '',
       f.calf ?? '',
       `"${(m.notes || '').replace(/"/g, '""')}"`,
+      `"${p?.email || ''}"`,
     ].join(',');
   });
 
-  return [headers.join(','), ...rows].join('\n');
+  return [CSV_HEADERS.join(','), ...rows].join('\n');
 }
 
 /**
- * Importa en lote pacientes y mediciones en una transacción atómica
+ * Importa en lote pacientes y mediciones en una transacción atómica y sincroniza en la nube
  */
 export async function importMeasurementsBatch(
   newPatients: Patient[],
   newMeasurements: Measurement[]
 ): Promise<void> {
+  const normalizedPatients = newPatients.map((p) => ({
+    ...p,
+    email: normalizePatientEmail(p.email),
+  }));
+
   await db.transaction('rw', db.patients, db.measurements, async () => {
-    if (newPatients.length > 0) {
-      await db.patients.bulkPut(newPatients);
+    if (normalizedPatients.length > 0) {
+      await db.patients.bulkPut(normalizedPatients);
     }
     if (newMeasurements.length > 0) {
       await db.measurements.bulkPut(newMeasurements);
     }
   });
+
+  if (activeCloudRepo) {
+    const cloud = activeCloudRepo;
+    void runCloudTaskSafely(async () => {
+      if (normalizedPatients.length > 0) {
+        await cloud.bulkSavePatients(normalizedPatients);
+      }
+      if (newMeasurements.length > 0) {
+        await cloud.bulkSaveMeasurements(newMeasurements);
+      }
+      const affectedIds = new Set<string>([
+        ...normalizedPatients.map((p) => p.id),
+        ...newMeasurements.map((m) => m.patientId),
+      ]);
+      for (const pid of affectedIds) {
+        await syncPatientReportForPatientId(pid);
+      }
+    });
+  }
 }
 
 /**
- * Importa un backup JSON
+ * Importa un backup JSON y, si hay sesión cloud, sincroniza en Firestore
  */
-export async function importBackup(jsonString: string): Promise<{ success: boolean; message: string }> {
+export async function importBackup(
+  jsonString: string
+): Promise<{ success: boolean; message: string }> {
   try {
     const data: BackupData = JSON.parse(jsonString);
     if (!data.patients || !data.measurements) {
       throw new Error('Formato de backup inválido.');
     }
 
+    const normalizedPatients = data.patients.map((p) => ({
+      ...p,
+      email: normalizePatientEmail(p.email),
+    }));
+
     await db.transaction('rw', db.patients, db.measurements, db.settings, async () => {
       await db.patients.clear();
       await db.measurements.clear();
-      await db.patients.bulkAdd(data.patients);
+      await db.patients.bulkAdd(normalizedPatients);
       await db.measurements.bulkAdd(data.measurements);
       if (data.professional) {
         await db.settings.put({
           key: PROFESSIONAL_KEY,
-          value: data.professional,
+          value: { ...data.professional, updatedAt: Date.now() },
         });
       }
     });
@@ -213,9 +423,29 @@ export async function importBackup(jsonString: string): Promise<{ success: boole
       localStorage.setItem(INITIALIZED_KEY, 'true');
     }
 
+    if (activeCloudRepo) {
+      const cloud = activeCloudRepo;
+      void runCloudTaskSafely(async () => {
+        if (data.professional) {
+          await cloud.saveProfile({ ...data.professional, updatedAt: Date.now() });
+        }
+        if (normalizedPatients.length > 0) {
+          await cloud.bulkSavePatients(normalizedPatients);
+        }
+        if (data.measurements.length > 0) {
+          await cloud.bulkSaveMeasurements(data.measurements);
+        }
+        for (const p of normalizedPatients) {
+          if (p.email && isValidEmail(p.email)) {
+            await syncPatientReportForPatientId(p.id);
+          }
+        }
+      });
+    }
+
     return {
       success: true,
-      message: `Se importaron ${data.patients.length} pacientes y ${data.measurements.length} mediciones.`,
+      message: `Se importaron ${normalizedPatients.length} pacientes y ${data.measurements.length} mediciones.`,
     };
   } catch (err) {
     return {
@@ -226,14 +456,10 @@ export async function importBackup(jsonString: string): Promise<{ success: boole
 }
 
 /**
- * Restablece la base de datos a los datos de muestra iniciales
+ * Restablece la base de datos local (no borra la nube para prevenir pérdida accidental en otros dispositivos)
  */
 export async function resetDatabase(): Promise<void> {
-  await db.transaction('rw', db.patients, db.measurements, db.settings, async () => {
-    await db.patients.clear();
-    await db.measurements.clear();
-    await db.settings.clear();
-  });
+  await localRepository.clearAll();
   if (typeof window !== 'undefined') {
     localStorage.removeItem(INITIALIZED_KEY);
   }

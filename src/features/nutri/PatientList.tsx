@@ -13,8 +13,11 @@ import {
   Compass,
   History,
   FileSpreadsheet,
+  Pencil,
+  Trash2,
+  Mail,
 } from 'lucide-react';
-import { db } from '../../db';
+import { db, deletePatientFromDb, savePatientToDb } from '../../db';
 import { Patient } from '../../types';
 import { PatientModal } from './PatientModal';
 import { CsvImportModal } from './CsvImportModal';
@@ -33,25 +36,60 @@ export const PatientList: React.FC<PatientListProps> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [patientToEdit, setPatientToEdit] = useState<Patient | undefined>(undefined);
   const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
   const [expandedPatientId, setExpandedPatientId] = useState<string | null>(null);
 
   const patients = useLiveQuery(() => db.patients.toArray(), []);
   const measurements = useLiveQuery(() => db.measurements.toArray(), []);
 
+  const handleOpenCreateModal = () => {
+    setPatientToEdit(undefined);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEditModal = (patient: Patient) => {
+    setPatientToEdit(patient);
+    setIsModalOpen(true);
+  };
+
   const handleSavePatient = async (
     patientData: Omit<Patient, 'createdAt' | 'updatedAt'>
   ) => {
     const now = Date.now();
-    await db.patients.put({
+    await savePatientToDb({
       ...patientData,
-      createdAt: now,
+      createdAt: patientToEdit?.createdAt ?? now,
       updatedAt: now,
     });
   };
 
-  const filteredPatients = (patients ?? []).filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase())
+  const handleDeletePatient = async (patient: Patient, measurementCount: number) => {
+    const measLabel =
+      measurementCount === 0
+        ? 'sin mediciones registradas'
+        : `junto con ${measurementCount} medición${measurementCount === 1 ? '' : 'es'}`;
+    const emailWarning = patient.email
+      ? `\n\nTambién se revocará inmediatamente el acceso en la nube para ${patient.email}.`
+      : '';
+
+    if (
+      confirm(
+        `¿Eliminar a "${patient.name}" (${measLabel})? Esta acción no se puede deshacer.${emailWarning}`
+      )
+    ) {
+      await deletePatientFromDb(patient.id);
+      if (expandedPatientId === patient.id) {
+        setExpandedPatientId(null);
+      }
+    }
+  };
+
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredPatients = (patients ?? []).filter(
+    (p) =>
+      p.name.toLowerCase().includes(normalizedSearch) ||
+      (p.email?.toLowerCase().includes(normalizedSearch) ?? false)
   );
 
   return (
@@ -64,7 +102,7 @@ export const PatientList: React.FC<PatientListProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nombre..."
+            placeholder="Buscar por nombre o email..."
             className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
           />
         </div>
@@ -77,7 +115,7 @@ export const PatientList: React.FC<PatientListProps> = ({
           <span className="hidden sm:inline">CSV</span>
         </button>
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={handleOpenCreateModal}
           className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand-500 text-slate-950 font-bold text-xs hover:bg-brand-400 shadow-lg shadow-brand-500/20 shrink-0 transition-all"
         >
           <UserPlus className="w-4 h-4" />
@@ -96,11 +134,11 @@ export const PatientList: React.FC<PatientListProps> = ({
               Cargá tu primer paciente
             </h3>
             <p className="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
-              Creá la ficha con sus datos básicos para iniciar su primera medición ISAK, o importá un historial de controles existente vía CSV.
+              Creá la ficha con sus datos básicos (y su email de Google si querés habilitarle su portal) para iniciar su primera medición ISAK, o importá un historial vía CSV.
             </p>
             <div className="pt-2 flex items-center justify-center gap-2">
               <button
-                onClick={() => setIsModalOpen(true)}
+                onClick={handleOpenCreateModal}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-500 text-slate-950 font-bold text-xs hover:bg-brand-400 shadow-lg shadow-brand-500/20 transition-all"
               >
                 <UserPlus className="w-4 h-4" />
@@ -142,13 +180,13 @@ export const PatientList: React.FC<PatientListProps> = ({
                 key={patient.id}
                 className="glass-panel p-4 rounded-2xl border border-slate-800/80 hover:border-slate-700 transition-all flex flex-col gap-3 group"
               >
-                <div
-                  onClick={() => onSelectPatient(patient.id)}
-                  className="flex items-start justify-between cursor-pointer"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-white group-hover:text-brand-300 transition-colors">
+                <div className="flex items-start justify-between gap-2">
+                  <div
+                    onClick={() => onSelectPatient(patient.id)}
+                    className="flex-1 min-w-0 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-bold text-white group-hover:text-brand-300 transition-colors truncate">
                         {patient.name}
                       </h3>
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
@@ -160,18 +198,63 @@ export const PatientList: React.FC<PatientListProps> = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5">
-                      <Calendar className="w-3 h-3 text-slate-500" />
-                      {latestMeas ? (
-                        <span>
-                          Última toma: {formatMeasurementDateLabel(latestMeas, patientMeas)}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-400 mt-0.5">
+                      <span className="flex items-center gap-1.5">
+                        <Calendar className="w-3 h-3 text-slate-500" />
+                        {latestMeas ? (
+                          <span>
+                            Última toma: {formatMeasurementDateLabel(latestMeas, patientMeas)}
+                          </span>
+                        ) : (
+                          <span>Sin mediciones previas</span>
+                        )}
+                      </span>
+                      {patient.email && (
+                        <span
+                          className="inline-flex items-center gap-1 text-[11px] text-brand-400/90 truncate max-w-[220px]"
+                          title={`Portal habilitado para ${patient.email}`}
+                        >
+                          <Mail className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{patient.email}</span>
                         </span>
-                      ) : (
-                        <span>Sin mediciones previas</span>
                       )}
-                    </p>
+                    </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-slate-500 group-hover:text-brand-400 group-hover:translate-x-0.5 transition-all" />
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenEditModal(patient);
+                      }}
+                      title="Editar datos y email del paciente"
+                      aria-label={`Editar paciente ${patient.name}`}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-amber-400/10 transition-colors"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleDeletePatient(patient, patientMeas.length);
+                      }}
+                      title="Eliminar paciente y todas sus mediciones"
+                      aria-label={`Eliminar paciente ${patient.name}`}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSelectPatient(patient.id)}
+                      aria-label={`Abrir paciente ${patient.name}`}
+                      className="p-1 text-slate-500 group-hover:text-brand-400 transition-colors"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Métricas destacadas de la última medición */}
@@ -318,8 +401,12 @@ export const PatientList: React.FC<PatientListProps> = ({
 
       <PatientModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false);
+          setPatientToEdit(undefined);
+        }}
         onSave={handleSavePatient}
+        patientToEdit={patientToEdit}
       />
 
       <CsvImportModal
@@ -331,4 +418,3 @@ export const PatientList: React.FC<PatientListProps> = ({
     </div>
   );
 };
-
