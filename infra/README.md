@@ -112,6 +112,6 @@ Configurar esos valores como **Variables de repositorio** (no secretos) en GitHu
 Una vez ejecutado `terraform apply`:
 1. Ingresá a [Firebase Console](https://console.firebase.google.com/project/antropopopo-app/authentication/providers) → **Authentication** → **Sign-in method**.
 2. Habilitá el proveedor **Google** (seleccionando tu correo de soporte del proyecto).
-3. En [Configuración del proyecto](https://console.firebase.google.com/project/antropopopo-app/settings/general) → **Tus apps**, registrá una **App Web (`</>`)** para obtener los 4 identificadores públicos (`apiKey`, `authDomain`, `projectId`, `appId`) que se usarán en las variables `VITE_FIREBASE_*` del frontend (Issue #38).
+3. En [Configuración del proyecto](https://console.firebase.google.com/project/antropopopo-app/settings/general) → **Tus apps**, registrá una **App Web (`</>`)** para obtener los 4 identificadores públicos (`apiKey`, `authDomain`, `projectId`, `appId`) que se usarán en las variables `VITE_FIREBASE_*` del frontend (Issue #37).
 
 > 📌 **¿Dónde mirar en GCP/Firebase que todo funcione?**: Consultá la [Guía APB de Verificación y Monitoreo en GCP (`docs/guia-verificacion-gcp.md`)](../docs/guia-verificacion-gcp.md) con todos los enlaces directos al proyecto `antropopopo-app`.

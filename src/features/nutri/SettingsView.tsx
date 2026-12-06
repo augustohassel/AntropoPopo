@@ -156,9 +156,12 @@ export const SettingsView: React.FC = () => {
   };
 
   const handleReset = async () => {
+    const cloudNotice = user
+      ? '\n\nNota: Tenés una sesión de Google activa. Los datos en la nube no se borrarán y volverán a sincronizarse si continuás conectado.'
+      : '';
     if (
       confirm(
-        '¿Borrar todos los datos locales de este dispositivo? Se eliminarán pacientes, mediciones y perfil profesional no exportados.'
+        `¿Borrar todos los datos locales de este dispositivo? Se eliminarán pacientes, mediciones y perfil profesional no exportados.${cloudNotice}`
       )
     ) {
       await resetDatabase();
@@ -166,6 +169,17 @@ export const SettingsView: React.FC = () => {
       showMessage('Todos los datos locales fueron eliminados.', true);
     }
   };
+
+  const syncStatusColorClass =
+    syncStatus === 'error'
+      ? 'text-rose-400'
+      : syncStatus === 'offline-cached'
+        ? 'text-amber-400'
+        : syncStatus === 'migrating' || syncStatus === 'connecting'
+          ? 'text-brand-400'
+          : syncStatus === 'synced'
+            ? 'text-emerald-400'
+            : 'text-slate-400';
 
   return (
     <div className="px-4 pt-4 pb-32 sm:px-6 sm:pt-6 sm:pb-32 space-y-5 max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto animate-fade-up">
@@ -214,7 +228,7 @@ export const SettingsView: React.FC = () => {
                   <span className="text-[10px] uppercase font-bold text-slate-400 block">
                     Estado de sincronización
                   </span>
-                  <span className="font-semibold text-emerald-400">
+                  <span className={`font-semibold ${syncStatusColorClass}`}>
                     {syncStatus === 'synced' && 'Sincronizado en Cloud Firestore'}
                     {syncStatus === 'migrating' && 'Migrando y fusionando datos...'}
                     {syncStatus === 'connecting' && 'Conectando...'}

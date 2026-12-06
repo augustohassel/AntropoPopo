@@ -1,12 +1,14 @@
 import Dexie, { Table } from 'dexie';
 import { BackupData, Measurement, Patient, ProfessionalProfile } from '../types';
 import {
+  CollectionDelta,
   IAntropoRepository,
   IPatientReportRepository,
   isValidEmail,
   normalizePatientEmail,
 } from './repositories/antropo-repository.interface';
 import { DexieAntropoRepository } from './repositories/dexie-antropo-repository';
+import { CSV_HEADERS } from '../utils/csv';
 
 export interface SettingEntry {
   key: string;
@@ -85,7 +87,8 @@ async function runCloudTaskSafely(task: () => Promise<void>): Promise<void> {
 }
 
 /**
- * Aplica actualizaciones remotas recibidas por `onSnapshot` hacia Dexie sin disparar escrituras a Firestore.
+ * Aplica deltas incrementales recibidos por `onSnapshot` hacia Dexie sin disparar escrituras a Firestore
+ * y sin borrar registros locales pendientes o afectados por errores de red/403.
  */
 export async function applyRemoteProfileToLocal(
   profile: ProfessionalProfile | null
@@ -94,32 +97,28 @@ export async function applyRemoteProfileToLocal(
   await localRepository.saveProfile(profile);
 }
 
-export async function applyRemotePatientsToLocal(remotePatients: Patient[]): Promise<void> {
+export async function applyRemotePatientsDeltaToLocal(
+  delta: CollectionDelta<Patient>
+): Promise<void> {
   await db.transaction('rw', db.patients, async () => {
-    const remoteIds = new Set(remotePatients.map((p) => p.id));
-    const localPatients = await db.patients.toArray();
-    const toDelete = localPatients.filter((p) => !remoteIds.has(p.id)).map((p) => p.id);
-    if (toDelete.length > 0) {
-      await db.patients.bulkDelete(toDelete);
+    if (delta.removedIds.length > 0) {
+      await db.patients.bulkDelete(delta.removedIds);
     }
-    if (remotePatients.length > 0) {
-      await db.patients.bulkPut(remotePatients);
+    if (delta.upserted.length > 0) {
+      await db.patients.bulkPut(delta.upserted);
     }
   });
 }
 
-export async function applyRemoteMeasurementsToLocal(
-  remoteMeasurements: Measurement[]
+export async function applyRemoteMeasurementsDeltaToLocal(
+  delta: CollectionDelta<Measurement>
 ): Promise<void> {
   await db.transaction('rw', db.measurements, async () => {
-    const remoteIds = new Set(remoteMeasurements.map((m) => m.id));
-    const localMeasurements = await db.measurements.toArray();
-    const toDelete = localMeasurements.filter((m) => !remoteIds.has(m.id)).map((m) => m.id);
-    if (toDelete.length > 0) {
-      await db.measurements.bulkDelete(toDelete);
+    if (delta.removedIds.length > 0) {
+      await db.measurements.bulkDelete(delta.removedIds);
     }
-    if (remoteMeasurements.length > 0) {
-      await db.measurements.bulkPut(remoteMeasurements);
+    if (delta.upserted.length > 0) {
+      await db.measurements.bulkPut(delta.upserted);
     }
   });
 }
@@ -316,32 +315,6 @@ export async function exportMeasurementsCSV(): Promise<string> {
 
   const patientMap = new Map(patients.map((p) => [p.id, p]));
 
-  const headers = [
-    'Paciente',
-    'Sexo',
-    'Fecha de Nacimiento',
-    'Fecha de Medición',
-    'Peso (kg)',
-    'Talla (cm)',
-    'Humeral (cm)',
-    'Femoral (cm)',
-    'Brazo Relajado (cm)',
-    'Brazo Flexionado (cm)',
-    'Cintura (cm)',
-    'Cadera (cm)',
-    'Pantorrilla (cm)',
-    'Tríceps (mm)',
-    'Subescapular (mm)',
-    'Bíceps (mm)',
-    'Cresta Ilíaca (mm)',
-    'Supraespinal (mm)',
-    'Abdominal (mm)',
-    'Muslo Medial (mm)',
-    'Pantorrilla (mm)',
-    'Notas',
-    'Email',
-  ];
-
   const rows = measurements.map((m) => {
     const p = patientMap.get(m.patientId);
     const f = m.finals;
@@ -372,7 +345,7 @@ export async function exportMeasurementsCSV(): Promise<string> {
     ].join(',');
   });
 
-  return [headers.join(','), ...rows].join('\n');
+  return [CSV_HEADERS.join(','), ...rows].join('\n');
 }
 
 /**

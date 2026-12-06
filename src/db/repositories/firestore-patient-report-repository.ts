@@ -6,6 +6,7 @@ import {
   getDocs,
   onSnapshot,
   query,
+  QuerySnapshot,
   setDoc,
   where,
 } from 'firebase/firestore';
@@ -41,6 +42,19 @@ export class FirestorePatientReportRepository implements IPatientReportRepositor
     );
   }
 
+  private handleError(err: unknown, extraCallback?: (error: RepositoryError) => void): RepositoryError {
+    const normalized = normalizeFirestoreError(err);
+    this.onErrorCallback?.(normalized);
+    extraCallback?.(normalized);
+    return normalized;
+  }
+
+  private mapReportsSnapshot(snap: QuerySnapshot): PatientReportProjection[] {
+    return snap.docs
+      .map((d) => ({ ...(d.data() as PatientReportProjection), id: d.id }))
+      .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+  }
+
   async upsertReport(
     patient: Patient,
     measurements: Measurement[],
@@ -64,8 +78,7 @@ export class FirestorePatientReportRepository implements IPatientReportRepositor
 
       await setDoc(this.reportDocRef(patient.id), sanitizeForFirestore(projection));
     } catch (err) {
-      const normalized = normalizeFirestoreError(err);
-      this.onErrorCallback?.(normalized);
+      this.handleError(err);
       throw err;
     }
   }
@@ -75,8 +88,7 @@ export class FirestorePatientReportRepository implements IPatientReportRepositor
     try {
       await deleteDoc(this.reportDocRef(patientId));
     } catch (err) {
-      const normalized = normalizeFirestoreError(err);
-      this.onErrorCallback?.(normalized);
+      this.handleError(err);
       throw err;
     }
   }
@@ -91,12 +103,9 @@ export class FirestorePatientReportRepository implements IPatientReportRepositor
         where('patientEmail', '==', normalizedEmail)
       );
       const snap = await getDocs(q);
-      return snap.docs
-        .map((d) => ({ ...(d.data() as PatientReportProjection), id: d.id }))
-        .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+      return this.mapReportsSnapshot(snap);
     } catch (err) {
-      const normalized = normalizeFirestoreError(err);
-      this.onErrorCallback?.(normalized);
+      this.handleError(err);
       throw err;
     }
   }
@@ -120,15 +129,10 @@ export class FirestorePatientReportRepository implements IPatientReportRepositor
     return onSnapshot(
       q,
       (snap) => {
-        const reports = snap.docs
-          .map((d) => ({ ...(d.data() as PatientReportProjection), id: d.id }))
-          .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
-        onData(reports);
+        onData(this.mapReportsSnapshot(snap));
       },
       (err) => {
-        const normalized = normalizeFirestoreError(err);
-        this.onErrorCallback?.(normalized);
-        onError?.(normalized);
+        this.handleError(err, onError);
       }
     );
   }

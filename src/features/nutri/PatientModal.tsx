@@ -67,7 +67,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
       await onSave({
         id: patientToEdit?.id ?? `patient-${Date.now()}`,
         name: name.trim(),
-        ...(normalizedEmail ? { email: normalizedEmail } : { email: undefined }),
+        email: normalizedEmail,
         sex,
         birthDate,
         isAthlete,
@@ -116,7 +116,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1.5">
+            <label className="text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1.5">
               <Mail className="w-3.5 h-3.5 text-brand-400" />
               <span>Email del Paciente (Google)</span>
               <span className="text-[10px] font-normal text-slate-500">(opcional)</span>
@@ -209,7 +209,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1">
+              <label className="text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1">
                 <Shield className="w-3 h-3 text-brand-400" />
                 PIN de Cifrado (Link)
               </label>

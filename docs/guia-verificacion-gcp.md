@@ -28,7 +28,7 @@ Este documento explica paso a paso —con enlaces directos— **dónde entrar y 
 - **Dirección**: https://console.firebase.google.com/project/antropopopo-app/firestore/databases/-default-/data
 - **Qué tenés que ver**:
   1. Una base de datos llamada **`(default)`** en modo **Native** ubicada en la región **`nam5` (us-central)**.
-  2. Cuando se integre el frontend (Issues `#38`–`#40`):
+  2. Con el frontend integrado (Issue `#37`):
      - **`users/{uid}/...`**: perfil profesional, pacientes y mediciones privadas de cada profesional autenticado.
      - **`patientReports/{nutritionistUid}_{patientId}`**: proyecciones sanitizadas de solo lectura (sin tomas crudas `takes` ni `pin`) vinculadas al `patientEmail` normalizado para que el paciente las consulte al loguearse con Google.
 

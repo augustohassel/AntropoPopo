@@ -14,8 +14,8 @@ import {
 } from '../infrastructure/firebase/firebase-client';
 import { RepositoryError } from '../db/repositories/antropo-repository.interface';
 import {
-  applyRemoteMeasurementsToLocal,
-  applyRemotePatientsToLocal,
+  applyRemoteMeasurementsDeltaToLocal,
+  applyRemotePatientsDeltaToLocal,
   applyRemoteProfileToLocal,
   getLocalAntropoRepository,
   setActiveCloudRepositories,
@@ -156,8 +156,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     useState<CloudMigrationResult | null>(null);
   const [patientReports, setPatientReports] = useState<PatientReportProjection[]>([]);
   const [patientReportsLoading, setPatientReportsLoading] = useState<boolean>(false);
+  const [reconnectTrigger, setReconnectTrigger] = useState<number>(0);
 
   const unsubCloudRef = useRef<(() => void) | null>(null);
+  const needsReconnectSyncRef = useRef<boolean>(false);
 
   const handleRepositoryError = useCallback((repoError: RepositoryError) => {
     if (repoError.isPermissionDenied) {
@@ -272,6 +274,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
 
+        if (!user.emailVerified) {
+          setPatientReports([]);
+          setPatientReportsLoading(false);
+          setSyncStatus('error');
+          setAuthError(
+            'Tu cuenta de Google no tiene el correo electrónico verificado. Verificá tu correo para consultar tus informes.'
+          );
+          return;
+        }
+
         const unsub = reportRepo.subscribeReportsForPatientEmail(
           user.email,
           (reports) => {
@@ -315,6 +327,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
 
       setSyncStatus('migrating');
+      needsReconnectSyncRef.current = false;
       try {
         const migrationRes = await migrateAndSyncLocalDataToCloud(
           getLocalAntropoRepository(),
@@ -334,6 +347,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const isOffline =
           typeof navigator !== 'undefined' && navigator.onLine === false;
         if (isOffline) {
+          needsReconnectSyncRef.current = true;
           setActiveCloudRepositories(cloudRepo, reportRepo);
           setSyncStatus('offline-cached');
         } else {
@@ -355,11 +369,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         onProfileChange: (remoteProfile) => {
           void applyRemoteProfileToLocal(remoteProfile);
         },
-        onPatientsChange: (remotePatients) => {
-          void applyRemotePatientsToLocal(remotePatients);
+        onPatientsDelta: (delta) => {
+          void applyRemotePatientsDeltaToLocal(delta);
         },
-        onMeasurementsChange: (remoteMeasurements) => {
-          void applyRemoteMeasurementsToLocal(remoteMeasurements);
+        onMeasurementsDelta: (delta) => {
+          void applyRemoteMeasurementsDeltaToLocal(delta);
         },
         onError: handleRepositoryError,
       });
@@ -378,15 +392,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         unsubCloudRef.current = null;
       }
     };
-  }, [handleRepositoryError, isFirebaseAvailable, role, user]);
+  }, [handleRepositoryError, isFirebaseAvailable, reconnectTrigger, role, user]);
 
-  // 3. Seguimiento de conectividad online/offline
+  // 3. Seguimiento de conectividad online/offline con recuperación tras arranque offline
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const handleOnline = () => {
       if (user) {
-        setSyncStatus((prev) => (prev === 'error' ? prev : 'synced'));
+        if (needsReconnectSyncRef.current) {
+          needsReconnectSyncRef.current = false;
+          setReconnectTrigger((n) => n + 1);
+        } else {
+          setSyncStatus((prev) => (prev === 'error' ? prev : 'synced'));
+        }
       }
     };
 
@@ -407,16 +426,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInWithGoogle = useCallback(
     async (targetRole?: UserRole) => {
       setAuthError(null);
-      if (targetRole) {
-        setRole(targetRole);
-        writeStoredRole(targetRole);
-      }
 
       if (!isFirebaseAvailable) {
         setAuthError(
           'La sincronización en la nube no está configurada en este entorno (faltan variables VITE_FIREBASE_*). Tus datos siguen operando 100% en modo local.'
         );
         return;
+      }
+
+      const previousRole = role;
+      if (targetRole) {
+        setRole(targetRole);
+        writeStoredRole(targetRole);
       }
 
       try {
@@ -426,6 +447,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           import('firebase/auth'),
         ]);
         if (!client.auth || !client.googleProvider) {
+          if (targetRole) {
+            setRole(previousRole);
+            writeStoredRole(previousRole);
+          }
           setAuthError(
             'No se pudo inicializar el proveedor de autenticación de Google en este entorno.'
           );
@@ -433,12 +458,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         await signInWithPopup(client.auth, client.googleProvider);
       } catch (err) {
+        if (targetRole) {
+          setRole(previousRole);
+          writeStoredRole(previousRole);
+        }
         setAuthError(formatAuthErrorMessage(err));
       } finally {
         setLoading(false);
       }
     },
-    [isFirebaseAvailable]
+    [isFirebaseAvailable, role]
   );
 
   const switchRole = useCallback((nextRole: UserRole) => {

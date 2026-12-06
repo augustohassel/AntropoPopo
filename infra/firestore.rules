@@ -21,6 +21,8 @@ service cloud.firestore {
         && request.resource.data.patientEmail is string
         && request.resource.data.patientEmail.size() > 3
         && request.resource.data.patientEmail == request.resource.data.patientEmail.lower()
+        && request.resource.data.patient is map
+        && !('pin' in request.resource.data.patient)
         && isOwnedReportId(reportId);
     }
 

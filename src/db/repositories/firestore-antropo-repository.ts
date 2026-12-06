@@ -115,6 +115,21 @@ export class FirestoreAntropoRepository implements IAntropoRepository {
     return doc(this.firestore, 'users', this.uid, 'measurements', measurementId);
   }
 
+  private mapPatientDoc(docId: string, data: Patient): Patient {
+    return {
+      ...data,
+      id: data.id || docId,
+      email: normalizePatientEmail(data.email),
+    };
+  }
+
+  private mapMeasurementDoc(docId: string, data: Measurement): Measurement {
+    return {
+      ...data,
+      id: data.id || docId,
+    };
+  }
+
   private async touchUserRootDoc(): Promise<void> {
     try {
       await setDoc(
@@ -173,14 +188,7 @@ export class FirestoreAntropoRepository implements IAntropoRepository {
   async getPatients(): Promise<Patient[]> {
     try {
       const snap = await getDocs(this.patientsColRef());
-      return snap.docs.map((d) => {
-        const data = d.data() as Patient;
-        return {
-          ...data,
-          id: data.id || d.id,
-          email: normalizePatientEmail(data.email),
-        };
-      });
+      return snap.docs.map((d) => this.mapPatientDoc(d.id, d.data() as Patient));
     } catch (err) {
       this.handleError(err);
     }
@@ -237,13 +245,7 @@ export class FirestoreAntropoRepository implements IAntropoRepository {
   async getMeasurements(): Promise<Measurement[]> {
     try {
       const snap = await getDocs(this.measurementsColRef());
-      return snap.docs.map((d) => {
-        const data = d.data() as Measurement;
-        return {
-          ...data,
-          id: data.id || d.id,
-        };
-      });
+      return snap.docs.map((d) => this.mapMeasurementDoc(d.id, d.data() as Measurement));
     } catch (err) {
       this.handleError(err);
     }
@@ -339,16 +341,21 @@ export class FirestoreAntropoRepository implements IAntropoRepository {
     const unsubPatients = onSnapshot(
       this.patientsColRef(),
       (snap) => {
-        if (callbacks.onPatientsChange) {
-          const patients = snap.docs.map((d) => {
-            const data = d.data() as Patient;
-            return {
-              ...data,
-              id: data.id || d.id,
-              email: normalizePatientEmail(data.email),
-            };
-          });
-          callbacks.onPatientsChange(patients);
+        if (callbacks.onPatientsDelta) {
+          const upserted: Patient[] = [];
+          const removedIds: string[] = [];
+          for (const change of snap.docChanges()) {
+            if (change.type === 'removed') {
+              removedIds.push(change.doc.id);
+            } else {
+              upserted.push(
+                this.mapPatientDoc(change.doc.id, change.doc.data() as Patient)
+              );
+            }
+          }
+          if (upserted.length > 0 || removedIds.length > 0) {
+            callbacks.onPatientsDelta({ upserted, removedIds });
+          }
         }
       },
       handleSnapshotError
@@ -357,15 +364,21 @@ export class FirestoreAntropoRepository implements IAntropoRepository {
     const unsubMeasurements = onSnapshot(
       this.measurementsColRef(),
       (snap) => {
-        if (callbacks.onMeasurementsChange) {
-          const measurements = snap.docs.map((d) => {
-            const data = d.data() as Measurement;
-            return {
-              ...data,
-              id: data.id || d.id,
-            };
-          });
-          callbacks.onMeasurementsChange(measurements);
+        if (callbacks.onMeasurementsDelta) {
+          const upserted: Measurement[] = [];
+          const removedIds: string[] = [];
+          for (const change of snap.docChanges()) {
+            if (change.type === 'removed') {
+              removedIds.push(change.doc.id);
+            } else {
+              upserted.push(
+                this.mapMeasurementDoc(change.doc.id, change.doc.data() as Measurement)
+              );
+            }
+          }
+          if (upserted.length > 0 || removedIds.length > 0) {
+            callbacks.onMeasurementsDelta({ upserted, removedIds });
+          }
         }
       },
       handleSnapshotError

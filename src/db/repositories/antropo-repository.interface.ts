@@ -12,10 +12,15 @@ export interface AntropoRepositorySnapshot {
   measurements: Measurement[];
 }
 
+export interface CollectionDelta<T> {
+  upserted: T[];
+  removedIds: string[];
+}
+
 export interface AntropoRepositorySubscriptionCallbacks {
   onProfileChange?: (profile: ProfessionalProfile | null) => void;
-  onPatientsChange?: (patients: Patient[]) => void;
-  onMeasurementsChange?: (measurements: Measurement[]) => void;
+  onPatientsDelta?: (delta: CollectionDelta<Patient>) => void;
+  onMeasurementsDelta?: (delta: CollectionDelta<Measurement>) => void;
   onError?: (error: RepositoryError) => void;
 }
 

@@ -51,58 +51,63 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   React.useEffect(() => {
     if (isOpen) {
       setShowLegacySection(!hasGooglePortalAccess);
-      void generateLink();
     }
   }, [isOpen, hasGooglePortalAccess]);
 
-  const generateLink = async () => {
-    setError(null);
-    try {
-      const payload = {
-        patient: {
-          id: patient.id,
-          name: patient.name,
-          sex: patient.sex,
-          birthDate: patient.birthDate,
-          isAthlete: patient.isAthlete,
-          primaryFatMethod: patient.primaryFatMethod,
-        },
-        professional,
-        measurements: measurements.map((m) => ({
-          id: m.id,
-          date: m.date,
-          protocol: m.protocol,
-          finals: m.finals,
-          notes: m.notes,
-          formulaVersion: m.formulaVersion,
-        })),
-        exportedAt: new Date().toISOString(),
-      };
+  React.useEffect(() => {
+    if (!isOpen || !showLegacySection) return;
+    let cancelled = false;
 
-      const link = await createShareableLink(payload, patient.pin);
-      setShareUrl(link);
-    } catch {
-      setError('Error al generar el enlace seguro.');
-    }
-  };
+    const buildLegacyLink = async () => {
+      setError(null);
+      try {
+        const payload = {
+          patient: {
+            id: patient.id,
+            name: patient.name,
+            sex: patient.sex,
+            birthDate: patient.birthDate,
+            isAthlete: patient.isAthlete,
+            primaryFatMethod: patient.primaryFatMethod,
+          },
+          professional,
+          measurements: measurements.map((m) => ({
+            id: m.id,
+            date: m.date,
+            protocol: m.protocol,
+            finals: m.finals,
+            notes: m.notes,
+            formulaVersion: m.formulaVersion,
+          })),
+          exportedAt: new Date().toISOString(),
+        };
+
+        const link = await createShareableLink(payload, patient.pin);
+        if (!cancelled) {
+          setShareUrl(link);
+        }
+      } catch {
+        if (!cancelled) {
+          setError('Error al generar el enlace seguro.');
+        }
+      }
+    };
+
+    void buildLegacyLink();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, showLegacySection, patient, measurements, professional]);
 
   if (!isOpen) return null;
 
-  const handleCopyPortalUrl = async () => {
-    await navigator.clipboard.writeText(appPortalUrl);
-    setCopiedPortal(true);
-    setTimeout(() => setCopiedPortal(false), 2500);
-  };
-
-  const handleSharePortalInvite = async () => {
-    const text = `Hola ${patient.name}! Ya tenés tus resultados actualizados de antropometría en AntropoPopo. Ingresá en modo "Soy Paciente" con tu cuenta de Google (${patient.email}):\n\n${appPortalUrl}`;
-
+  const shareTextOrWhatsApp = async (text: string, url: string) => {
     if (navigator.share) {
       try {
         await navigator.share({
           title: `Resultados Antropometría - ${patient.name}`,
           text,
-          url: appPortalUrl,
+          url,
         });
         return;
       } catch {
@@ -112,6 +117,17 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
     const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
     window.open(waUrl, '_blank');
+  };
+
+  const handleCopyPortalUrl = async () => {
+    await navigator.clipboard.writeText(appPortalUrl);
+    setCopiedPortal(true);
+    setTimeout(() => setCopiedPortal(false), 2500);
+  };
+
+  const handleSharePortalInvite = async () => {
+    const text = `Hola ${patient.name}! Ya tenés tus resultados actualizados de antropometría en AntropoPopo. Ingresá en modo "Soy Paciente" con tu cuenta de Google (${patient.email}):\n\n${appPortalUrl}`;
+    await shareTextOrWhatsApp(text, appPortalUrl);
   };
 
   const handleCopyLegacy = async () => {
@@ -124,22 +140,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const handleNativeShareLegacy = async () => {
     if (!shareUrl) return;
     const text = `Hola ${patient.name}! Acá tenés tus resultados de antropometría y composición corporal en AntropoPopo. Tu PIN de acceso es: ${patient.pin}\n\n${shareUrl}`;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `Resultados Antropometría - ${patient.name}`,
-          text,
-          url: shareUrl,
-        });
-        return;
-      } catch {
-        // Fallback a WhatsApp
-      }
-    }
-
-    const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(waUrl, '_blank');
+    await shareTextOrWhatsApp(text, shareUrl);
   };
 
   return createPortal(

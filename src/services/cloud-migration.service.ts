@@ -11,6 +11,7 @@ export interface CloudMigrationResult {
   patientsUploaded: number;
   measurementsUploaded: number;
   reportsSynced: number;
+  reportsRevoked: number;
   totalPatients: number;
   totalMeasurements: number;
 }
@@ -34,7 +35,7 @@ export function buildMeasurementFingerprint(measurement: Measurement): string {
 /**
  * Ejecuta una migración aditiva e idempotente entre los datos locales (Dexie)
  * y Cloud Firestore para el profesional autenticado, sin perder ni duplicar datos.
- * También sincroniza automáticamente las proyecciones `/patientReports` para pacientes con email.
+ * También sincroniza o revoca automáticamente las proyecciones `/patientReports`.
  */
 export async function migrateAndSyncLocalDataToCloud(
   localRepo: IAntropoRepository,
@@ -76,6 +77,8 @@ export async function migrateAndSyncLocalDataToCloud(
   // 2. Fusión aditiva de Pacientes (por ID y luego por huella demográfica)
   const mergedPatientsById = new Map<string, Patient>();
   const remoteIdByFingerprint = new Map<string, string>();
+  const remoteHadEmailById = new Set<string>();
+
   for (const rp of remoteSnapshot.patients) {
     const normalized: Patient = {
       ...rp,
@@ -83,10 +86,14 @@ export async function migrateAndSyncLocalDataToCloud(
     };
     mergedPatientsById.set(normalized.id, normalized);
     remoteIdByFingerprint.set(buildPatientFingerprint(normalized), normalized.id);
+    if (normalized.email && isValidEmail(normalized.email)) {
+      remoteHadEmailById.add(normalized.id);
+    }
   }
 
   const patientsToUpload: Patient[] = [];
   const patientIdRemap = new Map<string, string>();
+  const revokedEmailPatientIds = new Set<string>();
 
   for (const lpRaw of localSnapshot.patients) {
     const lp: Patient = {
@@ -96,13 +103,17 @@ export async function migrateAndSyncLocalDataToCloud(
     const existingById = mergedPatientsById.get(lp.id);
     if (existingById) {
       if ((lp.updatedAt ?? 0) > (existingById.updatedAt ?? 0)) {
+        // Respetar explícitamente la remoción de email si local es más reciente
         const merged: Patient = {
           ...existingById,
           ...lp,
-          email: lp.email ?? existingById.email,
+          email: lp.email,
         };
         mergedPatientsById.set(lp.id, merged);
         patientsToUpload.push(merged);
+        if (remoteHadEmailById.has(lp.id) && !merged.email) {
+          revokedEmailPatientIds.add(lp.id);
+        }
       }
       continue;
     }
@@ -145,6 +156,8 @@ export async function migrateAndSyncLocalDataToCloud(
   }
 
   const measurementsToUpload: Measurement[] = [];
+  const obsoleteLocalMeasurementIds: string[] = [];
+
   for (const lmRaw of localSnapshot.measurements) {
     const mappedPatientId = patientIdRemap.get(lmRaw.patientId) ?? lmRaw.patientId;
     const lm: Measurement =
@@ -163,6 +176,7 @@ export async function migrateAndSyncLocalDataToCloud(
 
     const fp = buildMeasurementFingerprint(lm);
     if (seenMeasFingerprints.has(fp)) {
+      obsoleteLocalMeasurementIds.push(lmRaw.id);
       continue;
     }
 
@@ -177,7 +191,13 @@ export async function migrateAndSyncLocalDataToCloud(
 
   const finalMeasurements = Array.from(mergedMeasById.values());
 
-  // 4. Actualizar espejo local Dexie con el estado unificado
+  // 4. Actualizar espejo local Dexie y limpiar IDs huérfanos/duplicados tras remapeo
+  for (const obsoleteMeasId of obsoleteLocalMeasurementIds) {
+    await localRepo.deleteMeasurement(obsoleteMeasId);
+  }
+  for (const obsoletePatientId of patientIdRemap.keys()) {
+    await localRepo.deletePatient(obsoletePatientId);
+  }
   if (finalProfile) {
     await localRepo.saveProfile(finalProfile);
   }
@@ -188,14 +208,18 @@ export async function migrateAndSyncLocalDataToCloud(
     await localRepo.bulkSaveMeasurements(finalMeasurements);
   }
 
-  // 5. Sincronizar proyecciones /patientReports para pacientes con email válido
+  // 5. Sincronizar o revocar proyecciones /patientReports
   let reportsSynced = 0;
+  let reportsRevoked = 0;
   if (reportRepo) {
     for (const patient of finalPatients) {
       if (patient.email && isValidEmail(patient.email)) {
         const patientMeas = finalMeasurements.filter((m) => m.patientId === patient.id);
         await reportRepo.upsertReport(patient, patientMeas, finalProfile);
         reportsSynced += 1;
+      } else if (revokedEmailPatientIds.has(patient.id)) {
+        await reportRepo.deleteReport(patient.id);
+        reportsRevoked += 1;
       }
     }
   }
@@ -205,6 +229,7 @@ export async function migrateAndSyncLocalDataToCloud(
     patientsUploaded: patientsToUpload.length,
     measurementsUploaded: measurementsToUpload.length,
     reportsSynced,
+    reportsRevoked,
     totalPatients: finalPatients.length,
     totalMeasurements: finalMeasurements.length,
   };

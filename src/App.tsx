@@ -19,7 +19,14 @@ import { extractImportTokenFromHash } from './utils/crypto';
 const getSessionCacheKey = (token: string) => `antropopopo_shared_${token.slice(0, 32)}`;
 
 const AppContent: React.FC = () => {
-  const { user, role, loading: authLoading, authError, clearAuthError } = useAuth();
+  const {
+    user,
+    role,
+    loading: authLoading,
+    syncStatus,
+    authError,
+    clearAuthError,
+  } = useAuth();
   const [currentNutriTab, setCurrentNutriTab] = useState<NutriTab>('patients');
   const [currentPatientTab, setCurrentPatientTab] = useState<PatientTab>('summary');
 
@@ -57,12 +64,8 @@ const AppContent: React.FC = () => {
   const measurements = useLiveQuery(() => db.measurements.toArray(), []);
   const professional = useLiveQuery(() => getProfessionalProfile(), [], 'loading' as const);
 
-  // Inicialización de base de datos y detección de token en URL #
+  // Detección de token legado en URL #
   useEffect(() => {
-    initializeDatabase().then(() => {
-      setIsDbReady(true);
-    });
-
     const checkHash = () => {
       if (typeof window !== 'undefined') {
         const token = extractImportTokenFromHash(window.location.hash);
@@ -84,6 +87,16 @@ const AppContent: React.FC = () => {
     window.addEventListener('hashchange', checkHash);
     return () => window.removeEventListener('hashchange', checkHash);
   }, []);
+
+  // Inicialización de Dexie únicamente en flujo profesional (nunca en vista paciente ni #import=)
+  useEffect(() => {
+    if (importToken || (user && role === 'patient') || isDbReady) {
+      return;
+    }
+    void initializeDatabase().then(() => {
+      setIsDbReady(true);
+    });
+  }, [importToken, isDbReady, role, user]);
 
   const handleUnlockSharedReport = (payload: SharedReportPayload) => {
     setSharedReport(payload);
@@ -225,11 +238,18 @@ const AppContent: React.FC = () => {
     );
   }
 
-  if (!isDbReady || professional === 'loading' || authLoading) {
+  const isWaitingInitialCloudSync =
+    Boolean(user) &&
+    role === 'professional' &&
+    (syncStatus === 'migrating' || syncStatus === 'connecting');
+
+  if (!isDbReady || professional === 'loading' || authLoading || isWaitingInitialCloudSync) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-400 space-y-3">
         <div className="w-10 h-10 border-4 border-brand-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs font-semibold tracking-wide">Iniciando AntropoPopo...</p>
+        <p className="text-xs font-semibold tracking-wide">
+          {isWaitingInitialCloudSync ? 'Sincronizando tu cuenta...' : 'Iniciando AntropoPopo...'}
+        </p>
       </div>
     );
   }

@@ -214,5 +214,71 @@ describe('cloud-migration.service (fusión aditiva Dexie ↔ Firestore)', () => 
     expect(cloudSnap.patients[0].id).toBe('remote-id');
     expect(cloudSnap.patients[0].email).toBe('carlos@mail.com');
     expect(cloudSnap.measurements.every((m) => m.patientId === 'remote-id')).toBe(true);
+
+    // Verificar que el espejo local no conserve pacientes ni mediciones huérfanas tras remapeo
+    const localSnap = await localRepo.getSnapshot();
+    expect(localSnap.patients).toHaveLength(1);
+    expect(localSnap.patients[0].id).toBe('remote-id');
+    expect(localSnap.measurements).toHaveLength(2);
+    expect(localSnap.measurements.every((m) => m.patientId === 'remote-id')).toBe(true);
+  });
+
+  it('respeta la revocación local de email más reciente y elimina la proyección /patientReports', async () => {
+    const localRepo = createInMemoryRepo({
+      profile: { name: 'Lic. Ana', updatedAt: 1000 },
+      patients: [
+        {
+          id: 'p1',
+          name: 'Laura Gómez',
+          email: undefined,
+          sex: 'F',
+          birthDate: '1994-05-10',
+          isAthlete: true,
+          primaryFatMethod: 'WITHERS',
+          pin: '8492',
+          createdAt: 100,
+          updatedAt: 5000, // Más reciente que remoto -> removió email
+        },
+      ],
+      measurements: [],
+    });
+
+    const cloudRepo = createInMemoryRepo({
+      profile: { name: 'Lic. Ana', updatedAt: 1000 },
+      patients: [
+        {
+          id: 'p1',
+          name: 'Laura Gómez',
+          email: 'laura@mail.com',
+          sex: 'F',
+          birthDate: '1994-05-10',
+          isAthlete: true,
+          primaryFatMethod: 'WITHERS',
+          pin: '8492',
+          createdAt: 100,
+          updatedAt: 2000,
+        },
+      ],
+      measurements: [],
+    });
+
+    const deleteReport = vi.fn().mockResolvedValue(undefined);
+    const upsertReport = vi.fn().mockResolvedValue(undefined);
+    const reportRepo: IPatientReportRepository = {
+      upsertReport,
+      deleteReport,
+      getReportsForPatientEmail: vi.fn().mockResolvedValue([]),
+      subscribeReportsForPatientEmail: vi.fn().mockReturnValue(() => {}),
+    };
+
+    const result = await migrateAndSyncLocalDataToCloud(localRepo, cloudRepo, reportRepo);
+
+    expect(result.reportsSynced).toBe(0);
+    expect(result.reportsRevoked).toBe(1);
+    expect(deleteReport).toHaveBeenCalledWith('p1');
+    expect(upsertReport).not.toHaveBeenCalled();
+
+    const cloudSnap = await cloudRepo.getSnapshot();
+    expect(cloudSnap.patients[0].email).toBeUndefined();
   });
 });

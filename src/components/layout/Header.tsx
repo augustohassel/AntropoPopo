@@ -49,7 +49,7 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
     if (syncStatus === 'migrating' || syncStatus === 'connecting') {
       return (
         <span
-          className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-brand-500/15 text-brand-400 border border-brand-500/30 text-[10px] font-bold"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-brand-500/15 text-brand-400 border border-brand-500/30 text-[10px] font-bold"
           title="Sincronizando datos con Cloud Firestore"
         >
           <Loader2 className="w-3 h-3 animate-spin" />
@@ -61,7 +61,7 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
     if (syncStatus === 'offline-cached') {
       return (
         <span
-          className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[10px] font-bold"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[10px] font-bold"
           title="Sin conexión: operando con caché local"
         >
           <CloudOff className="w-3 h-3" />
@@ -73,7 +73,7 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
     if (syncStatus === 'error') {
       return (
         <span
-          className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[10px] font-bold"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[10px] font-bold"
           title="Alerta de permisos o sincronización en la nube"
         >
           <CloudOff className="w-3 h-3" />
@@ -84,7 +84,7 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
 
     return (
       <span
-        className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold"
+        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold"
         title={`Sincronizado en la nube (${user?.email || user?.displayName || 'Google'})`}
       >
         <Cloud className="w-3 h-3" />
