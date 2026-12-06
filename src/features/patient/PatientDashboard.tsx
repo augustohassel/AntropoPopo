@@ -46,8 +46,8 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
 
   if (sortedMeasurements.length === 0) {
     return (
-      <div className="p-8 text-center glass-panel rounded-2xl border border-slate-800 m-4">
-        <p className="text-sm text-slate-400">
+      <div className="p-8 text-center glass-panel rounded-2xl border border-slate-200 dark:border-slate-800 m-4">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           No hay mediciones registradas para {patient.name}.
         </p>
       </div>
@@ -70,13 +70,13 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
   return (
     <div className="px-4 pt-4 pb-32 sm:px-6 sm:pt-6 sm:pb-32 space-y-4 max-w-lg mx-auto animate-fade-up">
       {/* Encabezado con selector de consulta */}
-      <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-2">
+      <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2">
         <div className="flex items-center justify-between">
           <div>
             <span className="text-[10px] uppercase font-bold text-brand-400 tracking-wider">
               Mi Perfil Antropométrico
             </span>
-            <h2 className="text-xl font-bold text-white">{patient.name}</h2>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">{patient.name}</h2>
           </div>
 
           {/* Selector de fecha de consulta */}
@@ -84,7 +84,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
             <select
               value={selectedMeasIndex}
               onChange={(e) => setSelectedMeasIndex(parseInt(e.target.value, 10))}
-              className="bg-slate-900 border border-slate-700 text-xs text-white rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-brand-500"
+              className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-brand-500"
             >
               {sortedMeasurements.map((m, idx) => (
                 <option key={m.id} value={idx}>
@@ -95,10 +95,10 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-slate-800/60">
+        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-800/60">
           <span className="flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5 text-slate-500" />
-            Consulta: <strong className="text-slate-200">{currentMeasurement.date}</strong>
+            <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+            Consulta: <strong className="text-slate-800 dark:text-slate-200">{currentMeasurement.date}</strong>
           </span>
           <span>Edad: {results.ageYears} años</span>
         </div>
@@ -109,23 +109,23 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
         <div className="space-y-4">
           {/* Tarjetas Principales: Peso & Grasa */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-1">
-              <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <Weight className="w-4 h-4 text-brand-400" /> Peso Corporal
               </span>
               <div className="flex items-baseline gap-1">
-                <span className="text-3xl font-extrabold font-mono text-white">
+                <span className="text-3xl font-extrabold font-mono text-slate-900 dark:text-white">
                   {results.weight ?? '—'}
                 </span>
-                <span className="text-xs text-slate-400 font-bold">kg</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-bold">kg</span>
               </div>
-              <span className="text-[11px] text-slate-500 block">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 block">
                 Talla: {results.height} cm · IMC: {results.bmi ?? '—'}
               </span>
             </div>
 
-            <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-1">
-              <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <Flame className="w-4 h-4 text-rose-400" /> % Grasa Corporal
               </span>
               <div className="flex items-baseline gap-1">
@@ -134,7 +134,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
                 </span>
                 <span className="text-xs text-rose-400/80 font-bold">%</span>
               </div>
-              <span className="text-[11px] text-slate-500 block">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 block">
                 Método: {results.primaryFat?.method}
               </span>
             </div>
@@ -142,28 +142,28 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
 
           {/* Desglose de Masa Grasa vs Magra */}
           {results.primaryFat && (
-            <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                 Fraccionamiento Bicompartimental
               </h3>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-center">
-                  <span className="text-[11px] font-semibold text-rose-300 block">Masa Grasa</span>
+                  <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-300 block">Masa Grasa</span>
                   <span className="text-xl font-bold font-mono text-rose-400">
                     {results.primaryFat.fatKg} kg
                   </span>
-                  <span className="text-[10px] text-slate-400 block mt-0.5">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5">
                     FMI: {results.primaryFat.fmi} kg/m²
                   </span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-brand-500/10 border border-brand-500/20 text-center">
-                  <span className="text-[11px] font-semibold text-brand-300 block">Masa Magra</span>
+                  <span className="text-[11px] font-semibold text-brand-600 dark:text-brand-300 block">Masa Magra</span>
                   <span className="text-xl font-bold font-mono text-brand-400">
                     {results.primaryFat.leanKg} kg
                   </span>
-                  <span className="text-[10px] text-slate-400 block mt-0.5">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5">
                     FFMI: {results.primaryFat.ffmi} kg/m²
                   </span>
                 </div>
@@ -171,7 +171,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
 
               {/* Barra proporcional visual */}
               <div>
-                <div className="w-full bg-slate-900 h-3 rounded-full overflow-hidden flex border border-slate-800">
+                <div className="w-full bg-white dark:bg-slate-900 h-3 rounded-full overflow-hidden flex border border-slate-200 dark:border-slate-800">
                   <div
                     className="bg-rose-500 h-full"
                     style={{ width: `${results.primaryFat.fatPct}%` }}
@@ -182,7 +182,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
                     title={`Masa Magra: ${(100 - results.primaryFat.fatPct).toFixed(1)}%`}
                   />
                 </div>
-                <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+                <div className="flex justify-between text-[10px] text-slate-400 dark:text-slate-500 mt-1">
                   <span>Grasa ({results.primaryFat.fatPct}%)</span>
                   <span>Masa Libre de Grasa ({(100 - results.primaryFat.fatPct).toFixed(1)}%)</span>
                 </div>
@@ -192,51 +192,51 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
 
           {/* Indicadores Adicionales */}
           <div className="grid grid-cols-3 gap-2">
-            <div className="glass-panel p-3 rounded-2xl border border-slate-800 text-center">
-              <span className="text-[10px] text-slate-500 block">Suma 6 Pliegues</span>
-              <span className="font-mono font-bold text-white text-sm">
+            <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 block">Suma 6 Pliegues</span>
+              <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
                 {results.sum6 ? `${results.sum6} mm` : '—'}
               </span>
             </div>
 
-            <div className="glass-panel p-3 rounded-2xl border border-slate-800 text-center">
-              <span className="text-[10px] text-slate-500 block">Índice Cint/Cad</span>
-              <span className="font-mono font-bold text-white text-sm">
+            <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 block">Índice Cint/Cad</span>
+              <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
                 {results.waistHipRatio ?? '—'}
               </span>
             </div>
 
-            <div className="glass-panel p-3 rounded-2xl border border-slate-800 text-center">
-              <span className="text-[10px] text-slate-500 block">Área Musc. Brazo</span>
-              <span className="font-mono font-bold text-white text-sm">
+            <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 block">Área Musc. Brazo</span>
+              <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
                 {results.armMuscleArea ? `${results.armMuscleArea} cm²` : '—'}
               </span>
             </div>
           </div>
 
           {/* Tabla detallada de variables ISAK medidas */}
-          <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+          <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
               Variables Antropométricas Medidas (ISAK Nivel 1)
             </h3>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-800 text-[11px] text-slate-500">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-400 dark:text-slate-500">
                     <th className="pb-2 font-semibold">Variable</th>
                     <th className="pb-2 font-semibold text-right">Valor</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/50">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800/50">
                   {VARIABLES.map((v) => {
                     const finalVal = currentMeasurement.finals[v.key];
                     if (finalVal === undefined) return null;
 
                     return (
-                      <tr key={v.key} className="py-2 hover:bg-slate-900/40">
-                        <td className="py-1.5 text-slate-300">{v.label}</td>
-                        <td className="py-1.5 text-right font-mono font-semibold text-white">
+                      <tr key={v.key} className="py-2 hover:bg-slate-100/60 dark:hover:bg-slate-900/40">
+                        <td className="py-1.5 text-slate-700 dark:text-slate-300">{v.label}</td>
+                        <td className="py-1.5 text-right font-mono font-semibold text-slate-900 dark:text-white">
                           {finalVal} {v.unit}
                         </td>
                       </tr>
@@ -249,24 +249,24 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
 
           {/* Notas de la consulta */}
           {currentMeasurement.notes && (
-            <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-1 text-xs">
-              <span className="font-semibold text-slate-400 block">Notas de la Consulta:</span>
-              <p className="text-slate-300 italic">{currentMeasurement.notes}</p>
+            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1 text-xs">
+              <span className="font-semibold text-slate-500 dark:text-slate-400 block">Notas de la Consulta:</span>
+              <p className="text-slate-700 dark:text-slate-300 italic">{currentMeasurement.notes}</p>
             </div>
           )}
 
           {/* Profesional evaluador */}
           {(professional || patient.professional) && (
-            <div className="glass-panel p-3.5 rounded-2xl border border-slate-800 text-xs text-slate-400 flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shrink-0">
+            <div className="glass-panel p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center shrink-0">
                 <Stethoscope className="w-4 h-4 text-brand-400" />
               </div>
               <div>
-                <span className="text-[10px] text-slate-500 block">Evaluado por:</span>
-                <span className="font-bold text-slate-200">
+                <span className="text-[10px] text-slate-400 dark:text-slate-500 block">Evaluado por:</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">
                   {(professional || patient.professional)?.name}
                 </span>
-                <span className="text-[11px] text-slate-400 block">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                   {(professional || patient.professional)?.license} · {(professional || patient.professional)?.phone}
                 </span>
               </div>
@@ -278,15 +278,15 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
       {/* ──────────────── TAB 2: SOMATOTIPO Y SOMATOCARTA ──────────────── */}
       {currentTab === 'somatotype' && (
         <div className="space-y-4">
-          <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-3">
+          <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Compass className="w-4 h-4 text-brand-400" />
-                <h3 className="text-sm font-bold text-white">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   Somatotipo de Heath & Carter (1990)
                 </h3>
               </div>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-brand-300">
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-brand-600 dark:text-brand-300">
                 {results.somatotype?.category ?? 'Central'}
               </span>
             </div>
@@ -299,38 +299,38 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
           </div>
 
           {/* Explicación de los 3 componentes según Carter & Heath */}
-          <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-3 text-xs">
-            <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">
+          <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+            <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
               Interpretación de tu Somatotipo
             </h4>
 
             <div className="space-y-2.5">
               <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                <div className="flex justify-between items-center font-bold text-rose-300">
+                <div className="flex justify-between items-center font-bold text-rose-600 dark:text-rose-300">
                   <span>Endomorfia (Adiposidad Relativa)</span>
                   <span className="font-mono text-sm">{results.somatotype?.endo}</span>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                   Indica el grado de grasa subcutánea y redondez del cuerpo.
                 </p>
               </div>
 
               <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20">
-                <div className="flex justify-between items-center font-bold text-sky-300">
+                <div className="flex justify-between items-center font-bold text-sky-600 dark:text-sky-300">
                   <span>Mesomorfia (Desarrollo Músculo-Esquelético)</span>
                   <span className="font-mono text-sm">{results.somatotype?.meso}</span>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                   Refleja la robustez ósea y el volumen muscular relativo a la altura.
                 </p>
               </div>
 
               <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20">
-                <div className="flex justify-between items-center font-bold text-purple-300">
+                <div className="flex justify-between items-center font-bold text-purple-600 dark:text-purple-300">
                   <span>Ectomorfia (Linealidad Relativa)</span>
                   <span className="font-mono text-sm">{results.somatotype?.ecto}</span>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                   Representa la longitud y esbeltez respecto al peso corporal (HWR: {results.somatotype?.hwr}).
                 </p>
               </div>

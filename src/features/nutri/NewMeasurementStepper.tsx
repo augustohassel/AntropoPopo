@@ -246,41 +246,41 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
   return (
     <div className="px-4 pt-4 pb-32 sm:px-6 sm:pt-6 sm:pb-32 space-y-4 max-w-lg mx-auto animate-fade-up">
       {/* Encabezado con datos del paciente */}
-      <div className="glass-panel p-4 rounded-2xl border border-slate-800 flex items-center justify-between">
+      <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div>
           <span className="text-[10px] uppercase font-bold text-brand-400 tracking-wider">
             Nueva Medición ISAK Nivel 1
           </span>
-          <h2 className="text-base font-bold text-white">{patient.name}</h2>
-          <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">{patient.name}</h2>
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             <span className="flex items-center gap-1">
-              <Calendar className="w-3 h-3 text-slate-500" />
+              <Calendar className="w-3 h-3 text-slate-400 dark:text-slate-500" />
               <input
                 type="date"
                 value={measurementDate}
                 onChange={(e) => setMeasurementDate(e.target.value)}
-                className="bg-transparent border-b border-slate-700 text-slate-300 text-xs focus:outline-none focus:border-brand-500 py-0.5"
+                className="bg-transparent border-b border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs focus:outline-none focus:border-brand-500 py-0.5"
               />
             </span>
           </div>
         </div>
         <button
           onClick={onCancel}
-          className="text-xs text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800"
+          className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white px-2 py-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
         >
           Cancelar
         </button>
       </div>
 
       {/* Selector de Pasadas (Series ISAK) */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-900/90 border border-slate-800">
+      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800">
         <button
           type="button"
           onClick={() => handleSwitchPass(1)}
           className={`py-2 px-2 rounded-xl text-left transition-all ${
             currentPass === 1
               ? 'bg-brand-500 text-slate-950 shadow-md shadow-brand-500/20'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
           }`}
         >
           <span className="block text-[10px] uppercase font-bold tracking-wider opacity-80">
@@ -300,7 +300,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
           className={`py-2 px-2 rounded-xl text-left transition-all ${
             currentPass === 2
               ? 'bg-brand-500 text-slate-950 shadow-md shadow-brand-500/20'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
           }`}
         >
           <span className="block text-[10px] uppercase font-bold tracking-wider opacity-80">
@@ -321,8 +321,8 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
             currentPass === 3
               ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
               : thirdTakeVars.length > 0
-              ? 'text-amber-300 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+              ? 'text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
           }`}
         >
           <span className="block text-[10px] uppercase font-bold tracking-wider opacity-80">
@@ -342,17 +342,17 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
       {/* Progreso de la pasada activa */}
       {activeVariables.length > 0 && currentVar && (
         <div>
-          <div className="flex justify-between items-center text-xs text-slate-400 mb-1.5 font-medium">
+          <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 mb-1.5 font-medium">
             <span>
               {currentPass === 3 ? 'Desempate' : `Pasada ${currentPass}`} ·{' '}
               {safeIndex + 1} de {activeVariables.length}:{' '}
-              <strong className="text-white">{currentVar.label}</strong>
+              <strong className="text-slate-900 dark:text-white">{currentVar.label}</strong>
             </span>
             <span className="font-mono text-brand-400">
               {filledCount}/{VARIABLES.length} finales
             </span>
           </div>
-          <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-800">
+          <div className="w-full bg-white dark:bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-200 dark:border-slate-800">
             <div
               className={`h-full transition-all duration-300 ${
                 currentPass === 3
@@ -369,37 +369,37 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
 
       {/* Contenido principal según si hay variables activas en la pasada */}
       {currentVar ? (
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-5">
+        <div className="glass-panel p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-5">
           <div className="flex items-start justify-between">
             <div>
               <div className="flex items-center gap-1.5 mb-1">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide px-2 py-0.5 rounded-md bg-slate-800/80 inline-block">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide px-2 py-0.5 rounded-md bg-slate-100/85 dark:bg-slate-800/80 inline-block">
                   {GROUP_LABELS[currentVar.group]}
                 </span>
                 <span
                   className={`text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md inline-block ${
                     currentPass === 3
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                      : 'bg-brand-500/15 text-brand-300 border border-brand-500/30'
+                      ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30'
+                      : 'bg-brand-500/15 text-brand-600 dark:text-brand-300 border border-brand-500/30'
                   }`}
                 >
                   Toma {currentPass}
                 </span>
               </div>
-              <h3 className="text-xl font-bold text-white">{currentVar.label}</h3>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">{currentVar.label}</h3>
               {currentVar.hint && (
-                <p className="text-xs text-brand-300/90 mt-0.5">{currentVar.hint}</p>
+                <p className="text-xs text-brand-600/90 dark:text-brand-300/90 mt-0.5">{currentVar.hint}</p>
               )}
             </div>
-            <span className="text-sm font-bold font-mono text-slate-400 px-2 py-1 rounded-lg bg-slate-900 border border-slate-800">
+            <span className="text-sm font-bold font-mono text-slate-500 dark:text-slate-400 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
               {currentVar.unit}
             </span>
           </div>
 
           {/* Banner contextual en 3ra Pasada */}
           {currentPass === 3 && (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2 text-xs text-amber-200">
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-200">
+              <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
               <div>
                 <span>
                   Diferencia entre Toma 1 y Toma 2:{' '}
@@ -413,11 +413,11 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
 
           {/* Input principal de la toma correspondiente a la pasada activa */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
               <span>
                 Registrar Toma {currentPass} ({currentVar.unit})
               </span>
-              <span className="text-[11px] font-normal text-slate-500">
+              <span className="text-[11px] font-normal text-slate-400 dark:text-slate-500">
                 Rango: {currentVar.min}–{currentVar.max} {currentVar.unit}
               </span>
             </label>
@@ -435,20 +435,20 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
               }
               onKeyDown={handleMainInputKeyDown}
               placeholder="0.0"
-              className={`w-full px-4 py-3.5 rounded-xl bg-slate-950 text-2xl font-bold font-mono text-center focus:outline-none focus:ring-2 transition-all ${
+              className={`w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 text-2xl font-bold font-mono text-center focus:outline-none focus:ring-2 transition-all ${
                 currentPass === 3
-                  ? 'border border-amber-500/50 text-amber-300 focus:border-amber-400 focus:ring-amber-400/40'
-                  : 'border border-slate-700 text-white focus:border-brand-500 focus:ring-brand-500/40'
+                  ? 'border border-amber-500/50 text-amber-600 dark:text-amber-300 focus:border-amber-400 focus:ring-amber-400/40'
+                  : 'border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-brand-500/40'
               }`}
             />
           </div>
 
           {/* Tomas previas y control de tolerancia en 2da Pasada */}
           {currentPass === 2 && (
-            <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5">
+            <div className="p-3.5 rounded-xl bg-white/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-2.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-400">
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     Toma 1 (1ra pasada):
                   </span>
                   <input
@@ -464,9 +464,9 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
                     }
                     placeholder="—"
                     title="Editar Toma 1 si hubo un error de tipeo"
-                    className="w-24 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-sm font-mono font-bold text-slate-200 text-center focus:outline-none focus:border-brand-500"
+                    className="w-24 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-mono font-bold text-slate-800 dark:text-slate-200 text-center focus:outline-none focus:border-brand-500"
                   />
-                  <span className="text-xs text-slate-500 font-mono">
+                  <span className="text-xs text-slate-400 dark:text-slate-500 font-mono">
                     {currentVar.unit}
                   </span>
                 </div>
@@ -475,8 +475,8 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
                   <span
                     className={`text-[11px] font-mono font-bold px-2 py-1 rounded-lg border ${
                       hasExceededTolerance
-                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                        : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                     }`}
                   >
                     Δ {diffPct}% / {currentVar.tolerance * 100}%
@@ -485,15 +485,15 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
               </div>
 
               {hasExceededTolerance ? (
-                <div className="flex items-center gap-1.5 text-[11px] text-amber-300">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <div className="flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
                   <span>
                     Supera tolerancia ISAK ({currentVar.tolerance * 100}%). Se
                     solicitará <strong>Toma 3</strong> al pasar a la 3ra Pasada.
                   </span>
                 </div>
               ) : (
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-400 dark:text-slate-500">
                   {t2 !== undefined
                     ? 'Dentro de tolerancia ISAK. No requiere 3ra toma.'
                     : 'Si no repetís este sitio, avanzá con Siguiente y se conservará la Toma 1.'}
@@ -504,9 +504,9 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
 
           {/* Tomas previas editables in-situ en 3ra Pasada */}
           {currentPass === 3 && (
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-white/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
                   Toma 1 ({currentVar.unit})
                 </label>
                 <input
@@ -520,11 +520,11 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
                   onChange={(e) =>
                     handleTakeChange(currentVar.key, 0, e.target.value)
                   }
-                  className="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-sm font-mono font-bold text-slate-200 text-center focus:outline-none focus:border-brand-500"
+                  className="w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-mono font-bold text-slate-800 dark:text-slate-200 text-center focus:outline-none focus:border-brand-500"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
                   Toma 2 ({currentVar.unit})
                 </label>
                 <input
@@ -538,7 +538,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
                   onChange={(e) =>
                     handleTakeChange(currentVar.key, 1, e.target.value)
                   }
-                  className="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-sm font-mono font-bold text-slate-200 text-center focus:outline-none focus:border-brand-500"
+                  className="w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-mono font-bold text-slate-800 dark:text-slate-200 text-center focus:outline-none focus:border-brand-500"
                 />
               </div>
             </div>
@@ -546,9 +546,9 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
 
           {/* Si está en 1ra pasada pero ya existen tomas posteriores para esta variable */}
           {currentPass === 1 && (t2 !== undefined || t3 !== undefined) && (
-            <div className="flex items-center justify-between text-xs text-slate-400 px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-800">
+            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-3 py-2 rounded-xl bg-white/90 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
               <span>Tomas posteriores registradas:</span>
-              <span className="font-mono text-slate-300">
+              <span className="font-mono text-slate-700 dark:text-slate-300">
                 {t2 !== undefined ? `T2: ${t2}` : ''}
                 {t3 !== undefined ? ` · T3: ${t3}` : ''} {currentVar.unit}
               </span>
@@ -556,14 +556,14 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
           )}
 
           {/* Resumen del valor final computado */}
-          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-brand-400" />
               <div>
-                <span className="text-xs font-semibold text-slate-300 block">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
                   Valor Final Computado
                 </span>
-                <span className="text-[10px] text-slate-500">
+                <span className="text-[10px] text-slate-400 dark:text-slate-500">
                   {finalMethodLabel}
                 </span>
               </div>
@@ -577,15 +577,15 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
         </div>
       ) : (
         /* Estado vacío en 3ra Pasada cuando ninguna variable superó la tolerancia */
-        <div className="glass-panel p-6 rounded-2xl border border-slate-800 text-center space-y-4">
+        <div className="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-slate-800 text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-6 h-6 text-emerald-400" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-base font-bold text-white">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Sin desempates requeridos en 3ra Pasada
             </h3>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
               Todas las variables con 2 tomas se encuentran dentro del margen de
               tolerancia técnica ISAK (≤ 5% en pliegues y ≤ 1% en básicos,
               diámetros y perímetros).
@@ -595,7 +595,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
             <button
               type="button"
               onClick={() => handleSwitchPass(2)}
-              className="py-2.5 px-4 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-300 hover:text-white"
+              className="py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
             >
               Volver a 2da Pasada
             </button>
@@ -614,7 +614,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
       {/* Selector rápido horizontal de las variables de la pasada activa */}
       {activeVariables.length > 0 && (
         <div className="space-y-1">
-          <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
+          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
             <Layers className="w-3 h-3" /> Variables en{' '}
             {currentPass === 3
               ? '3ra Pasada (Desempate)'
@@ -644,10 +644,10 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
                         ? 'bg-amber-500 text-slate-950 font-bold scale-105 shadow-md shadow-amber-500/30'
                         : 'bg-brand-500 text-slate-950 font-bold scale-105 shadow-md shadow-brand-500/30'
                       : requiresThird && !hasThird
-                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/40'
+                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40'
                       : hasPassVal
-                      ? 'bg-slate-800 text-brand-300 border border-brand-500/30'
-                      : 'bg-slate-900 text-slate-500 border border-slate-800'
+                      ? 'bg-slate-100 dark:bg-slate-800 text-brand-600 dark:text-brand-300 border border-brand-500/30'
+                      : 'bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   {idx + 1}. {v.label.split(' ')[0]}
@@ -660,7 +660,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
 
       {/* Notas generales de la consulta */}
       <div>
-        <label className="block text-xs font-semibold text-slate-400 mb-1">
+        <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
           Notas de la Consulta
         </label>
         <textarea
@@ -668,7 +668,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Comentarios sobre nutrición, entrenamiento o sensaciones del paciente..."
-          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand-500"
         />
       </div>
 
@@ -680,7 +680,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
               type="button"
               onClick={handlePrev}
               disabled={currentPass === 1 && safeIndex === 0}
-              className="flex items-center justify-center gap-1 py-3 px-4 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-300 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-all"
+              className="flex items-center justify-center gap-1 py-3 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Anterior</span>
@@ -736,7 +736,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="w-full py-2.5 px-4 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-all flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-all flex items-center justify-center gap-1.5"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>
@@ -755,7 +755,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="w-full py-2.5 px-4 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition-all flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-all flex items-center justify-center gap-1.5"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>
@@ -779,7 +779,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="text-xs text-brand-400 hover:text-brand-300 font-semibold underline"
+              className="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 font-semibold underline"
             >
               Guardar medición ahora ({filledCount} variables completadas)
             </button>

@@ -195,7 +195,7 @@ export const Somatochart: React.FC<SomatochartProps> = ({
                       cy={prevCoords.cy}
                       r="3.5"
                       fill="#64748b"
-                      stroke="#0f172a"
+                      stroke={isDark ? '#0f172a' : '#ffffff'}
                       strokeWidth="1"
                     />
                   </g>
@@ -229,12 +229,12 @@ export const Somatochart: React.FC<SomatochartProps> = ({
 
         {/* Badge flotante de coordenadas */}
         {current && (
-          <div className="absolute bottom-2 left-2 right-2 flex justify-between items-center text-[11px] font-mono bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-800">
-            <span className="text-slate-400">
-              X: <span className="text-white font-semibold">{current.x}</span>
+          <div className="absolute bottom-2 left-2 right-2 flex justify-between items-center text-[11px] font-mono bg-white/90 dark:bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
+            <span className="text-slate-500 dark:text-slate-400">
+              X: <span className="text-slate-900 dark:text-white font-semibold">{current.x}</span>
             </span>
-            <span className="text-slate-400">
-              Y: <span className="text-white font-semibold">{current.y}</span>
+            <span className="text-slate-500 dark:text-slate-400">
+              Y: <span className="text-slate-900 dark:text-white font-semibold">{current.y}</span>
             </span>
             <span className="text-brand-400 font-semibold">{current.category}</span>
           </div>
@@ -245,18 +245,18 @@ export const Somatochart: React.FC<SomatochartProps> = ({
         <div className="mt-3 flex items-center gap-3 text-xs">
           <div className="flex items-center gap-1.5">
             <div className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-            <span className="text-slate-400">Endo:</span>
-            <span className="font-bold text-white">{current.endo}</span>
+            <span className="text-slate-500 dark:text-slate-400">Endo:</span>
+            <span className="font-bold text-slate-900 dark:text-white">{current.endo}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-2.5 h-2.5 rounded-full bg-sky-400" />
-            <span className="text-slate-400">Meso:</span>
-            <span className="font-bold text-white">{current.meso}</span>
+            <span className="text-slate-500 dark:text-slate-400">Meso:</span>
+            <span className="font-bold text-slate-900 dark:text-white">{current.meso}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-2.5 h-2.5 rounded-full bg-purple-400" />
-            <span className="text-slate-400">Ecto:</span>
-            <span className="font-bold text-white">{current.ecto}</span>
+            <span className="text-slate-500 dark:text-slate-400">Ecto:</span>
+            <span className="font-bold text-slate-900 dark:text-white">{current.ecto}</span>
           </div>
         </div>
       )}

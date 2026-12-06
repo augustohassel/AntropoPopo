@@ -242,19 +242,19 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
       : VARIABLES.filter((v) => v.group === activeTab);
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-up">
-      <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 dark:bg-slate-950/80 backdrop-blur-sm animate-fade-up">
+      <div className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Cabecera modal fija */}
-        <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900 shrink-0">
+        <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500 dark:text-amber-400 border border-amber-500/20">
               <Pencil className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 Editar Medición
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {patient.name} · {hasTakes ? 'Con tomas ISAK' : 'Valores finales (CSV)'}
               </p>
             </div>
@@ -262,7 +262,7 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
             title="Cerrar sin guardar"
           >
             <X className="w-5 h-5" />
@@ -272,10 +272,10 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
         {/* Cuerpo scrollable */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {/* Sección 1: Fecha y Notas */}
-          <div className="glass-panel p-3.5 sm:p-4 rounded-xl border border-slate-800 space-y-3">
+          <div className="glass-panel p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5 mb-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 mb-1">
                   <Calendar className="w-3.5 h-3.5 text-brand-400" />
                   <span>Fecha de Medición</span>
                 </label>
@@ -285,22 +285,22 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
                   max={todayStr}
                   min={patient.birthDate}
                   onChange={(e) => setDate(e.target.value)}
-                  className={`w-full px-3 py-2 rounded-xl bg-slate-950 border text-xs text-white focus:outline-none transition-colors ${
+                  className={`w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border text-xs text-slate-900 dark:text-white focus:outline-none transition-colors ${
                     dateValidation.isValid
-                      ? 'border-slate-800 focus:border-brand-500'
+                      ? 'border-slate-200 dark:border-slate-800 focus:border-brand-500'
                       : 'border-rose-500 focus:border-rose-500'
                   }`}
                 />
                 {!dateValidation.isValid && (
-                  <span className="text-[10px] text-rose-400 font-medium block mt-1">
+                  <span className="text-[10px] text-rose-500 dark:text-rose-400 font-medium block mt-1">
                     {dateValidation.error}
                   </span>
                 )}
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5 mb-1">
-                  <FileText className="w-3.5 h-3.5 text-slate-400" />
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 mb-1">
+                  <FileText className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                   <span>Notas de la Consulta (Opcional)</span>
                 </label>
                 <textarea
@@ -308,7 +308,7 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Observaciones clínicas, cambios de dieta o entrenamiento..."
-                  className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500 transition-colors resize-none"
+                  className="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-brand-500 transition-colors resize-none"
                 />
               </div>
             </div>
@@ -317,11 +317,11 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
           {/* Sección 2: Pestañas de Categoría ISAK */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-brand-400" />
                 <span>Variables Antropométricas</span>
               </span>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">
                 {hasTakes
                   ? 'Editá tomas y el valor final se recalcula automáticamente'
                   : 'Editá los valores finales directamente'}
@@ -345,7 +345,7 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                     activeTab === tab.id
                       ? 'bg-brand-500 text-slate-950 shadow-sm shadow-brand-500/20'
-                      : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800 hover:border-slate-700'
+                      : 'bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
                   {tab.label}
@@ -375,25 +375,25 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
                     key={v.key}
                     className={`p-3 rounded-xl border transition-all ${
                       err
-                        ? 'bg-rose-950/20 border-rose-500/50'
-                        : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700'
+                        ? 'bg-rose-50 dark:bg-rose-950/20 border-rose-500/50'
+                        : 'bg-slate-50/80 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-white">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white">
                           {v.label}
                         </span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
                           {v.unit}
                         </span>
-                        <span className="text-[10px] text-slate-500 hidden sm:inline">
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 hidden sm:inline">
                           ({GROUP_LABELS[v.group]})
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 font-mono text-xs">
-                        <span className="text-[11px] text-slate-500">Final:</span>
-                        <span className="font-bold text-brand-300">
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500">Final:</span>
+                        <span className="font-bold text-brand-600 dark:text-brand-300">
                           {liveFinal !== undefined ? `${liveFinal} ${v.unit}` : '—'}
                         </span>
                       </div>
@@ -402,7 +402,7 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
                     {/* Inputs de las 3 tomas */}
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <div className="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
+                        <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">
                           <span>Toma 1</span>
                         </div>
                         <input
@@ -417,12 +417,12 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
                           onChange={(e) =>
                             handleTakeChange(v.key, 0, e.target.value)
                           }
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-brand-500 transition-colors"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-brand-500 transition-colors"
                         />
                       </div>
 
                       <div>
-                        <div className="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
+                        <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">
                           <span>Toma 2</span>
                         </div>
                         <input
@@ -437,12 +437,12 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
                           onChange={(e) =>
                             handleTakeChange(v.key, 1, e.target.value)
                           }
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-brand-500 transition-colors"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-brand-500 transition-colors"
                         />
                       </div>
 
                       <div>
-                        <div className="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
+                        <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">
                           <span>Toma 3 (opc.)</span>
                         </div>
                         <input
@@ -457,19 +457,19 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
                           onChange={(e) =>
                             handleTakeChange(v.key, 2, e.target.value)
                           }
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-brand-500 transition-colors"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-brand-500 transition-colors"
                         />
                       </div>
                     </div>
 
                     {/* Advertencias o errores específicos de la variable */}
                     {err && (
-                      <span className="text-[10px] text-rose-400 font-medium block mt-1.5">
+                      <span className="text-[10px] text-rose-500 dark:text-rose-400 font-medium block mt-1.5">
                         {err}
                       </span>
                     )}
                     {!err && showThirdNotice && (
-                      <span className="text-[10px] text-amber-400 flex items-center gap-1 mt-1.5">
+                      <span className="text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1 mt-1.5">
                         <AlertTriangle className="w-3 h-3" />
                         <span>
                           Diferencia T1/T2 superó tolerancia ISAK ({v.tolerance * 100}%). Recomendada Toma 3.
@@ -487,24 +487,24 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
                   key={v.key}
                   className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-all ${
                     err
-                      ? 'bg-rose-950/20 border-rose-500/50'
-                      : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700'
+                      ? 'bg-rose-50 dark:bg-rose-950/20 border-rose-500/50'
+                      : 'bg-slate-50/80 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="space-y-0.5 flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-white truncate">
+                      <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
                         {v.label}
                       </span>
-                      <span className="text-[10px] text-slate-500">
+                      <span className="text-[10px] text-slate-400 dark:text-slate-500">
                         ({v.unit})
                       </span>
                     </div>
-                    <span className="text-[10px] text-slate-500 block">
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500 block">
                       Rango ISAK: {v.min} a {v.max} {v.unit}
                     </span>
                     {err && (
-                      <span className="text-[10px] text-rose-400 font-medium block">
+                      <span className="text-[10px] text-rose-500 dark:text-rose-400 font-medium block">
                         {err}
                       </span>
                     )}
@@ -521,7 +521,7 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
                       value={finalVal}
                       placeholder="—"
                       onChange={(e) => handleFinalChange(v.key, e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white font-mono text-right focus:outline-none focus:border-brand-500 transition-colors"
+                      className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white font-mono text-right focus:outline-none focus:border-brand-500 transition-colors"
                     />
                   </div>
                 </div>
@@ -531,10 +531,10 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
         </div>
 
         {/* Pie modal fijo con acciones */}
-        <div className="p-4 sm:p-5 border-t border-slate-800 bg-slate-900 shrink-0 space-y-3">
+        <div className="p-4 sm:p-5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0 space-y-3">
           {hasErrors && (
-            <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-2 text-rose-300 text-xs">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+            <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-2 text-rose-700 dark:text-rose-300 text-xs">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500 dark:text-rose-400" />
               <span>Corregí los errores marcados antes de guardar.</span>
             </div>
           )}
@@ -544,7 +544,7 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors"
+              className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white text-xs font-semibold transition-colors"
             >
               Cancelar
             </button>

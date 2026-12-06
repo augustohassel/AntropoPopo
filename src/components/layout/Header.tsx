@@ -94,18 +94,18 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
   };
 
   return (
-    <header className="sticky top-0 z-30 glass-panel border-b border-slate-800/80 px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-30 glass-panel border-b border-slate-200 dark:border-slate-800/80 px-4 py-3 sm:px-6">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-brand-500/25 shrink-0">
-            <Activity className="w-4 h-4 text-white !text-white" />
+            <Activity className="w-4 h-4 text-white" />
           </div>
           <div className="min-w-0">
-            <h1 className="font-bold text-base tracking-tight text-white flex items-center gap-1.5">
+            <h1 className="font-bold text-base tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
               AntropoPopo
             </h1>
             {subtitle ? (
-              <p className="text-xs text-slate-400 truncate">{subtitle}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{subtitle}</p>
             ) : (
               <div className="flex items-center gap-1 text-[11px] text-emerald-400/90 font-medium">
                 <ShieldCheck className="w-3 h-3" />
@@ -128,7 +128,7 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
                     onClick={() =>
                       switchRole(role === 'professional' ? 'patient' : 'professional')
                     }
-                    className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/70 text-[11px] font-semibold text-slate-200 transition-colors"
+                    className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300/70 dark:border-slate-700/70 text-[11px] font-semibold text-slate-800 dark:text-slate-200 transition-colors"
                     title={
                       role === 'professional'
                         ? 'Cambiar a vista Portal del Paciente'
@@ -151,7 +151,7 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
                   <button
                     type="button"
                     onClick={() => void signOutUser()}
-                    className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 text-slate-300 hover:text-rose-400 text-xs font-semibold transition-colors"
+                    className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-100/85 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:text-rose-500 dark:hover:text-rose-400 text-xs font-semibold transition-colors"
                     title={`Cerrar sesión (${user.email || 'Google'})`}
                     aria-label="Cerrar sesión de Google"
                   >
@@ -173,8 +173,8 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
                   </button>
 
                   {isLoginMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 space-y-1 z-50 animate-fade-up">
-                      <span className="block px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-2xl p-2 space-y-1 z-50 animate-fade-up">
+                      <span className="block px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Ingresar con Google como:
                       </span>
                       <button
@@ -183,14 +183,14 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
                           setIsLoginMenuOpen(false);
                           void signInWithGoogle('professional');
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-800 text-left transition-colors"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors"
                       >
                         <Stethoscope className="w-4 h-4 text-brand-400 shrink-0" />
                         <div>
-                          <span className="block text-xs font-bold text-white">
+                          <span className="block text-xs font-bold text-slate-900 dark:text-white">
                             Soy Profesional
                           </span>
-                          <span className="block text-[10px] text-slate-400">
+                          <span className="block text-[10px] text-slate-500 dark:text-slate-400">
                             Sincronizá pacientes y controles
                           </span>
                         </div>
@@ -201,14 +201,14 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
                           setIsLoginMenuOpen(false);
                           void signInWithGoogle('patient');
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-800 text-left transition-colors"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors"
                       >
                         <User className="w-4 h-4 text-sky-400 shrink-0" />
                         <div>
-                          <span className="block text-xs font-bold text-white">
+                          <span className="block text-xs font-bold text-slate-900 dark:text-white">
                             Soy Paciente
                           </span>
-                          <span className="block text-[10px] text-slate-400">
+                          <span className="block text-[10px] text-slate-500 dark:text-slate-400">
                             Ver mis mediciones y evolución
                           </span>
                         </div>
@@ -224,7 +224,7 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
           <button
             type="button"
             onClick={toggleTheme}
-            className="p-1.5 rounded-xl border border-slate-700/60 bg-slate-800/80 text-slate-300 hover:text-brand-400 transition-colors shadow-sm"
+            className="p-1.5 rounded-xl border border-slate-300 dark:border-slate-700/60 bg-slate-100/85 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:text-brand-500 dark:hover:text-brand-400 transition-colors shadow-sm"
             title={theme === 'dark' ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro'}
             aria-label="Alternar tema claro/oscuro"
           >
@@ -243,7 +243,7 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
           )}
 
           <span
-            className="text-[10px] font-mono font-medium text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700/60"
+            className="text-[10px] font-mono font-medium text-slate-500 dark:text-slate-400 bg-slate-100/85 dark:bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-700/60"
             title={`Versión: v${__APP_VERSION__}`}
           >
             v{__APP_VERSION__}
