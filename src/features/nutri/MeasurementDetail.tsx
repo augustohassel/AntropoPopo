@@ -22,7 +22,7 @@ import { EvolutionReport } from '../../components/common/EvolutionReport';
 import { ShareModal } from './ShareModal';
 import { EditMeasurementModal } from './EditMeasurementModal';
 import { VARIABLES } from '../../domain/variables';
-import { db } from '../../db';
+import { deleteMeasurementFromDb } from '../../db';
 import { generateCsvTemplate, downloadCsvFile } from '../../utils/csv';
 
 interface MeasurementDetailProps {
@@ -77,7 +77,7 @@ export const MeasurementDetail: React.FC<MeasurementDetailProps> = ({
     if (confirm('¿Estás seguro de que deseás eliminar esta medición?')) {
       setIsDeleting(true);
       try {
-        await db.measurements.delete(measurement.id);
+        await deleteMeasurementFromDb(measurement.id);
         onDeleted();
       } finally {
         setIsDeleting(false);

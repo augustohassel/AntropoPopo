@@ -1,6 +1,7 @@
 import { Patient, Measurement, Sex, Finals } from '../types';
 import { VARIABLES } from '../domain/variables';
 import { generateRandomPin } from './crypto';
+import { isValidEmail, normalizePatientEmail } from '../db/repositories/antropo-repository.interface';
 
 export const CSV_HEADERS = [
   'Paciente',
@@ -25,6 +26,7 @@ export const CSV_HEADERS = [
   'Muslo Medial (mm)',
   'Pantorrilla (mm)',
   'Notas',
+  'Email',
 ] as const;
 
 export interface CsvRowError {
@@ -243,6 +245,8 @@ function resolveHeaderIndexMap(headers: string[]): Record<string, number> {
       map['thigh'] = idx;
     } else if (norm.includes('nota') || norm.includes('observacion')) {
       map['notes'] = idx;
+    } else if (norm === 'email' || norm === 'mail' || norm.includes('correo')) {
+      map['email'] = idx;
     }
   });
 
@@ -358,6 +362,17 @@ export function parseMeasurementsCsv(
       // Crear nuevo paciente
       const rawSex = colMap['sex'] !== undefined ? row[colMap['sex']] : '';
       const rawBirth = colMap['birthDate'] !== undefined ? row[colMap['birthDate']] : '';
+      const rawEmail = colMap['email'] !== undefined ? (row[colMap['email']] || '').trim() : '';
+      if (rawEmail && !isValidEmail(rawEmail)) {
+        errors.push({
+          row: rowIdx + 1,
+          patientName,
+          date: normDate,
+          reason: `Email inválido ("${rawEmail}").`,
+        });
+        continue;
+      }
+      const normalizedEmail = normalizePatientEmail(rawEmail);
       const sex = normalizeSex(rawSex) || 'M';
       const birthDate = normalizeDate(rawBirth) || '1995-01-01';
 
@@ -365,6 +380,7 @@ export function parseMeasurementsCsv(
       patient = {
         id: `patient-${now}-${Math.random().toString(36).slice(2, 7)}`,
         name: patientName,
+        ...(normalizedEmail ? { email: normalizedEmail } : {}),
         sex,
         birthDate,
         isAthlete: false,
@@ -498,6 +514,7 @@ export function generateCsvTemplate(patient?: Patient): string {
       '13.0',
       '7.5',
       '"Control de ejemplo"',
+      `"${patient.email || ''}"`,
     ].join(',');
     return `${header}\n${row}\n`;
   }
@@ -525,6 +542,7 @@ export function generateCsvTemplate(patient?: Patient): string {
     '13.0',
     '7.5',
     '"Medición de referencia"',
+    '"paciente.ejemplo@gmail.com"',
   ].join(',');
 
   const rowFem = [
@@ -550,6 +568,7 @@ export function generateCsvTemplate(patient?: Patient): string {
     '19.0',
     '11.0',
     '"Medición de referencia"',
+    '""',
   ].join(',');
 
   return `${header}\n${rowMasc}\n${rowFem}\n`;

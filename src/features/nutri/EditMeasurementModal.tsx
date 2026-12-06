@@ -31,7 +31,7 @@ import {
   validateMeasurementDate,
   validateVariableValue,
 } from '../../utils/measurementEdit';
-import { db } from '../../db';
+import { saveMeasurementToDb } from '../../db';
 
 interface EditMeasurementModalProps {
   isOpen: boolean;
@@ -228,7 +228,7 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
         });
       }
 
-      await db.measurements.put(updated);
+      await saveMeasurementToDb(updated);
       onSaved?.(updated);
       onClose();
     } finally {
