@@ -215,6 +215,20 @@ Augusto Hassel;M;10/05/1990;25/05/2026;75,4;180,5;8,2`;
       expect(result.newMeasurements[0].finals.height).toBe(180.5);
       expect(result.newMeasurements[0].finals.triceps).toBe(8.2);
     });
+
+    it('importa y normaliza la columna opcional Email en nuevos pacientes y rechaza emails inválidos', () => {
+      const csv = `Paciente,Sexo,Fecha de Nacimiento,Fecha de Medición,Peso (kg),Talla (cm),Email
+Sofía Mora,F,1996-02-10,2026-06-01,60.0,166.0,Sofia.Mora@Gmail.COM
+Mal Correo,M,1992-01-01,2026-06-01,75.0,175.0,correo-invalido`;
+
+      const result = parseMeasurementsCsv(csv, [existingPatient], [existingMeasurement]);
+
+      expect(result.newPatients).toHaveLength(1);
+      expect(result.newPatients[0].email).toBe('sofia.mora@gmail.com');
+      expect(result.newMeasurements).toHaveLength(1);
+      expect(result.errors).toHaveLength(1);
+      expect(result.errors[0].reason).toContain('Email inválido');
+    });
   });
 });
 

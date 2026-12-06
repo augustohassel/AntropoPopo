@@ -1,37 +1,225 @@
-import React from 'react';
-import { Activity, ShieldCheck, Sun, Moon } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  Activity,
+  ShieldCheck,
+  Sun,
+  Moon,
+  Cloud,
+  CloudOff,
+  Loader2,
+  LogIn,
+  LogOut,
+  Stethoscope,
+  User,
+} from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 
 interface HeaderProps {
   subtitle?: string;
+  hideAuthControls?: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ subtitle }) => {
+export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = false }) => {
   const { theme, toggleTheme } = useTheme();
+  const {
+    isFirebaseAvailable,
+    user,
+    role,
+    syncStatus,
+    signInWithGoogle,
+    switchRole,
+    signOutUser,
+  } = useAuth();
+  const [isLoginMenuOpen, setIsLoginMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isLoginMenuOpen) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsLoginMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [isLoginMenuOpen]);
+
+  const renderSyncBadge = () => {
+    if (syncStatus === 'migrating' || syncStatus === 'connecting') {
+      return (
+        <span
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-brand-500/15 text-brand-400 border border-brand-500/30 text-[10px] font-bold"
+          title="Sincronizando datos con Cloud Firestore"
+        >
+          <Loader2 className="w-3 h-3 animate-spin" />
+          <span className="hidden lg:inline">Sincronizando</span>
+        </span>
+      );
+    }
+
+    if (syncStatus === 'offline-cached') {
+      return (
+        <span
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[10px] font-bold"
+          title="Sin conexión: operando con caché local"
+        >
+          <CloudOff className="w-3 h-3" />
+          <span className="hidden lg:inline">Offline</span>
+        </span>
+      );
+    }
+
+    if (syncStatus === 'error') {
+      return (
+        <span
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[10px] font-bold"
+          title="Alerta de permisos o sincronización en la nube"
+        >
+          <CloudOff className="w-3 h-3" />
+          <span className="hidden lg:inline">Alerta Cloud</span>
+        </span>
+      );
+    }
+
+    return (
+      <span
+        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold"
+        title={`Sincronizado en la nube (${user?.email || user?.displayName || 'Google'})`}
+      >
+        <Cloud className="w-3 h-3" />
+        <span className="hidden lg:inline">Cloud</span>
+      </span>
+    );
+  };
 
   return (
     <header className="sticky top-0 z-30 glass-panel border-b border-slate-800/80 px-4 py-3 sm:px-6">
-      <div className="max-w-6xl mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-brand-500/25">
+      <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-brand-500/25 shrink-0">
             <Activity className="w-4 h-4 text-white !text-white" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="font-bold text-base tracking-tight text-white flex items-center gap-1.5">
               AntropoPopo
             </h1>
             {subtitle ? (
-              <p className="text-xs text-slate-400">{subtitle}</p>
+              <p className="text-xs text-slate-400 truncate">{subtitle}</p>
             ) : (
               <div className="flex items-center gap-1 text-[11px] text-emerald-400/90 font-medium">
                 <ShieldCheck className="w-3 h-3" />
-                <span>100% Local & Privado</span>
+                <span>Local-First & Privado</span>
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Controles de sesión y rol (estilo Split, dual Profesional/Paciente) */}
+          {!hideAuthControls && isFirebaseAvailable && (
+            <>
+              {user ? (
+                <div className="flex items-center gap-1.5">
+                  {renderSyncBadge()}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      switchRole(role === 'professional' ? 'patient' : 'professional')
+                    }
+                    className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/70 text-[11px] font-semibold text-slate-200 transition-colors"
+                    title={
+                      role === 'professional'
+                        ? 'Cambiar a vista Portal del Paciente'
+                        : 'Cambiar a vista Profesional'
+                    }
+                  >
+                    {role === 'professional' ? (
+                      <>
+                        <Stethoscope className="w-3.5 h-3.5 text-brand-400" />
+                        <span className="hidden md:inline">Profesional</span>
+                      </>
+                    ) : (
+                      <>
+                        <User className="w-3.5 h-3.5 text-sky-400" />
+                        <span className="hidden md:inline">Paciente</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void signOutUser()}
+                    className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 text-slate-300 hover:text-rose-400 text-xs font-semibold transition-colors"
+                    title={`Cerrar sesión (${user.email || 'Google'})`}
+                    aria-label="Cerrar sesión de Google"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span className="hidden xl:inline">Salir</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="relative" ref={menuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setIsLoginMenuOpen((prev) => !prev)}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-brand-500/15 hover:bg-brand-500/25 border border-brand-500/30 text-brand-400 text-xs font-bold transition-colors"
+                    title="Ingresar con Google como Profesional o Paciente"
+                    aria-label="Ingresar con Google"
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Ingresar</span>
+                  </button>
+
+                  {isLoginMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 space-y-1 z-50 animate-fade-up">
+                      <span className="block px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Ingresar con Google como:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsLoginMenuOpen(false);
+                          void signInWithGoogle('professional');
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-800 text-left transition-colors"
+                      >
+                        <Stethoscope className="w-4 h-4 text-brand-400 shrink-0" />
+                        <div>
+                          <span className="block text-xs font-bold text-white">
+                            Soy Profesional
+                          </span>
+                          <span className="block text-[10px] text-slate-400">
+                            Sincronizá pacientes y controles
+                          </span>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsLoginMenuOpen(false);
+                          void signInWithGoogle('patient');
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-800 text-left transition-colors"
+                      >
+                        <User className="w-4 h-4 text-sky-400 shrink-0" />
+                        <div>
+                          <span className="block text-xs font-bold text-white">
+                            Soy Paciente
+                          </span>
+                          <span className="block text-[10px] text-slate-400">
+                            Ver mis mediciones y evolución
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+
           {/* Botón de alternancia Modo Claro / Oscuro */}
           <button
             type="button"
@@ -47,10 +235,13 @@ export const Header: React.FC<HeaderProps> = ({ subtitle }) => {
             )}
           </button>
 
-          <div className="hidden xs:flex items-center gap-1 text-[10px] text-emerald-400/90 font-medium bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-            <ShieldCheck className="w-3 h-3" />
-            <span>Privado</span>
-          </div>
+          {(!isFirebaseAvailable || hideAuthControls) && (
+            <div className="hidden xs:flex items-center gap-1 text-[10px] text-emerald-400/90 font-medium bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+              <ShieldCheck className="w-3 h-3" />
+              <span>Privado</span>
+            </div>
+          )}
+
           <span
             className="text-[10px] font-mono font-medium text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700/60"
             title={`Versión: v${__APP_VERSION__}`}
@@ -62,4 +253,3 @@ export const Header: React.FC<HeaderProps> = ({ subtitle }) => {
     </header>
   );
 };
-
