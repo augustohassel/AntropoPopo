@@ -40,7 +40,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     ];
 
     return (
-      <nav className="fixed bottom-0 left-0 right-0 z-30 glass-panel border-t border-slate-800/80 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 px-4">
+      <nav className="fixed bottom-0 left-0 right-0 z-30 glass-panel border-t border-slate-200 dark:border-slate-800/80 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 px-4">
         <div className="max-w-md mx-auto flex items-center justify-around">
           {nutriTabs.map((tab) => {
             const Icon = tab.icon;
@@ -64,7 +64,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   </div>
                   <span
                     className={`text-[10px] mt-1 font-semibold transition-colors ${
-                      isActive ? 'text-brand-400' : 'text-slate-400'
+                      isActive ? 'text-brand-400' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {tab.label}
@@ -78,7 +78,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 key={tab.id}
                 onClick={() => onSelectNutriTab(tab.id)}
                 className={`flex flex-col items-center py-1.5 px-3 rounded-xl transition-all duration-150 ${
-                  isActive ? 'text-brand-400' : 'text-slate-400 hover:text-slate-200'
+                  isActive ? 'text-brand-400' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
                 <Icon
@@ -105,7 +105,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 glass-panel border-t border-slate-800/80 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 px-4">
+    <nav className="fixed bottom-0 left-0 right-0 z-30 glass-panel border-t border-slate-200 dark:border-slate-800/80 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 px-4">
       <div className="max-w-md mx-auto flex items-center justify-around">
         {patientTabs.map((tab) => {
           const Icon = tab.icon;
@@ -116,7 +116,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               key={tab.id}
               onClick={() => onSelectPatientTab(tab.id)}
               className={`flex flex-col items-center py-1.5 px-4 rounded-xl transition-all duration-150 ${
-                isActive ? 'text-brand-400' : 'text-slate-400 hover:text-slate-200'
+                isActive ? 'text-brand-400' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               <Icon

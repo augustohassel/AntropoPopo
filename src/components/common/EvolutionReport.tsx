@@ -55,12 +55,12 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
 
   if (evolutionData.length < 2) {
     return (
-      <div className="glass-panel p-6 rounded-2xl border border-slate-800 text-center space-y-3">
+      <div className="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-slate-800 text-center space-y-3">
         <Activity className="w-8 h-8 text-brand-400 mx-auto" />
-        <p className="text-sm font-semibold text-white">
+        <p className="text-sm font-semibold text-slate-900 dark:text-white">
           Se requiere más de una medición para ver gráficos de evolución.
         </p>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           {emptyStateDescription ||
             'Registrá al menos dos consultas para poder comparar los cambios corporales a lo largo del tiempo.'}
         </p>
@@ -85,8 +85,8 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
       {/* Grilla responsive para pantallas medianas/grandes */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Gráfico de Peso Corporal */}
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-3">
-          <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+        <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
             Evolución del Peso Corporal (kg)
           </h3>
           <div className="h-52 w-full">
@@ -110,8 +110,8 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
         </div>
 
         {/* Gráfico de % Graso */}
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-3">
-          <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+        <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
             Evolución del % Graso
           </h3>
           <div className="h-52 w-full">
@@ -135,8 +135,8 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
         </div>
 
         {/* Gráfico de Suma 6 Pliegues */}
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-3 lg:col-span-2">
-          <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+        <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 lg:col-span-2">
+          <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
             Evolución Suma 6 Pliegues (mm)
           </h3>
           <div className="h-52 w-full">
@@ -162,29 +162,29 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
 
       {/* Tabla Comparativa entre Primera y Última consulta */}
       {comparison && (
-        <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-3 text-xs">
-          <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">
+        <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+          <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
             Comparativa: Primera vs Última Consulta
           </h4>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-slate-800 text-[10px] text-slate-500">
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-[10px] text-slate-400 dark:text-slate-500">
                   <th className="pb-1.5 font-semibold">Métrica</th>
                   <th className="pb-1.5 font-semibold text-center">{comparison.firstDate}</th>
                   <th className="pb-1.5 font-semibold text-center">{comparison.lastDate}</th>
                   <th className="pb-1.5 font-semibold text-right">Diferencia</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/50 font-mono">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800/50 font-mono">
                 {/* Peso */}
                 <tr>
-                  <td className="py-2 text-slate-300 font-sans">Peso (kg)</td>
-                  <td className="py-2 text-center text-slate-400">
+                  <td className="py-2 text-slate-700 dark:text-slate-300 font-sans">Peso (kg)</td>
+                  <td className="py-2 text-center text-slate-500 dark:text-slate-400">
                     {comparison.peso.first ?? '—'}
                   </td>
-                  <td className="py-2 text-center text-white font-bold">
+                  <td className="py-2 text-center text-slate-900 dark:text-white font-bold">
                     {comparison.peso.last ?? '—'}
                   </td>
                   <td className="py-2 text-right">
@@ -193,7 +193,7 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
                         className={
                           comparison.peso.diff <= 0
                             ? 'text-emerald-400'
-                            : 'text-slate-300'
+                            : 'text-slate-700 dark:text-slate-300'
                         }
                       >
                         {comparison.peso.diff > 0
@@ -209,8 +209,8 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
 
                 {/* % Grasa */}
                 <tr>
-                  <td className="py-2 text-slate-300 font-sans">% Grasa</td>
-                  <td className="py-2 text-center text-slate-400">
+                  <td className="py-2 text-slate-700 dark:text-slate-300 font-sans">% Grasa</td>
+                  <td className="py-2 text-center text-slate-500 dark:text-slate-400">
                     {comparison.grasaPct.first !== undefined
                       ? `${comparison.grasaPct.first}%`
                       : '—'}
@@ -242,8 +242,8 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
 
                 {/* Suma 6 */}
                 <tr>
-                  <td className="py-2 text-slate-300 font-sans">Suma 6 (mm)</td>
-                  <td className="py-2 text-center text-slate-400">
+                  <td className="py-2 text-slate-700 dark:text-slate-300 font-sans">Suma 6 (mm)</td>
+                  <td className="py-2 text-center text-slate-500 dark:text-slate-400">
                     {comparison.suma6.first ?? '—'}
                   </td>
                   <td className="py-2 text-center text-purple-400 font-bold">
