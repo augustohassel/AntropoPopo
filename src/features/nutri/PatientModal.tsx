@@ -82,19 +82,19 @@ export const PatientModal: React.FC<PatientModalProps> = ({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-up">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/80 backdrop-blur-sm animate-fade-up">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <UserPlus className="w-5 h-5 text-brand-400" />
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
               {patientToEdit ? 'Editar Paciente' : 'Nuevo Paciente'}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800"
           >
             <X className="w-5 h-5" />
           </button>
@@ -102,7 +102,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Nombre Completo
             </label>
             <input
@@ -111,15 +111,15 @@ export const PatientModal: React.FC<PatientModalProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. Augusto"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
             />
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1.5">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
               <Mail className="w-3.5 h-3.5 text-brand-400" />
               <span>Email del Paciente (Google)</span>
-              <span className="text-[10px] font-normal text-slate-500">(opcional)</span>
+              <span className="text-[10px] font-normal text-slate-400 dark:text-slate-500">(opcional)</span>
             </label>
             <input
               type="email"
@@ -129,13 +129,13 @@ export const PatientModal: React.FC<PatientModalProps> = ({
                 if (emailError) setEmailError(null);
               }}
               placeholder="paciente@gmail.com"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 text-xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 text-xs"
             />
-            <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
               Si cargás su correo de Google y estás logueado, podrá entrar como Paciente para ver sus resultados siempre actualizados.
             </p>
             {emailError && (
-              <p className="text-[11px] text-rose-400 mt-1 flex items-center gap-1">
+              <p className="text-[11px] text-rose-500 dark:text-rose-400 mt-1 flex items-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 <span>{emailError}</span>
               </p>
@@ -144,13 +144,13 @@ export const PatientModal: React.FC<PatientModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Sexo Biológico
               </label>
               <select
                 value={sex}
                 onChange={(e) => setSex(e.target.value as Sex)}
-                className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-brand-500"
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500"
               >
                 <option value="M">Masculino</option>
                 <option value="F">Femenino</option>
@@ -158,7 +158,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Fecha de Nacimiento
               </label>
               <input
@@ -166,15 +166,15 @@ export const PatientModal: React.FC<PatientModalProps> = ({
                 required
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-brand-500 text-xs"
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 text-xs"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800/80">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80">
             <div>
-              <span className="text-xs font-semibold text-white block">Es Atleta</span>
-              <span className="text-[11px] text-slate-400 block">
+              <span className="text-xs font-semibold text-slate-900 dark:text-white block">Es Atleta</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                 Aplica la ecuación de Withers et al. (1987)
               </span>
             </div>
@@ -189,19 +189,19 @@ export const PatientModal: React.FC<PatientModalProps> = ({
                 }}
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+              <div className="w-11 h-6 bg-slate-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
             </label>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Método % Graso Principal
               </label>
               <select
                 value={primaryFatMethod}
                 onChange={(e) => setPrimaryFatMethod(e.target.value as FatMethod)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-brand-500 text-xs"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-brand-500 text-xs"
               >
                 <option value="WITHERS">Withers (Atletas)</option>
                 <option value="DW">Durnin & Womersley</option>
@@ -209,7 +209,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
                 <Shield className="w-3 h-3 text-brand-400" />
                 PIN de Cifrado (Link)
               </label>
@@ -221,13 +221,13 @@ export const PatientModal: React.FC<PatientModalProps> = ({
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
                   placeholder="4 dígitos"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-center focus:outline-none focus:border-brand-500 text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-mono text-center focus:outline-none focus:border-brand-500 text-xs"
                 />
                 <button
                   type="button"
                   onClick={() => setPin(generateRandomPin())}
                   title="Generar nuevo PIN aleatorio"
-                  className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-brand-400 hover:border-slate-700 transition-colors shrink-0"
+                  className="p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-brand-500 dark:hover:text-brand-400 hover:border-slate-300 dark:hover:border-slate-700 transition-colors shrink-0"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                 </button>
@@ -236,7 +236,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Notas u Observaciones
             </label>
             <textarea
@@ -244,7 +244,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Objetivos nutricionales, lesiones, etc."
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-brand-500"
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-xs focus:outline-none focus:border-brand-500"
             />
           </div>
 
@@ -252,7 +252,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white"
             >
               Cancelar
             </button>
