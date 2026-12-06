@@ -181,6 +181,13 @@ const AppContent: React.FC = () => {
       </div>
     ) : null;
 
+  const handleSelectNutriTab = (tab: NutriTab) => {
+    setIsMeasuring(false);
+    setIsPreviewingAsPatient(false);
+    setActiveMeasurementId(null);
+    setCurrentNutriTab(tab);
+  };
+
   // ──────────────── 1. VISTA WEB EFÍMERA LEGADA DEL PACIENTE VÍA ENLACE (#import=...) ────────────────
   if (importToken) {
     if (!sharedReport) {
@@ -199,11 +206,13 @@ const AppContent: React.FC = () => {
       <div className={APP_SHELL_CLASS}>
         <Header subtitle="Informe Antropométrico Personal" hideAuthControls />
 
-        <main className="flex-1 w-full max-w-lg mx-auto">
+        <main className="flex-1 w-full max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto transition-all">
           <PatientDashboard
+            key={`${sharedReport.patient.id}-${importToken}`}
             patient={sharedReport.patient}
             measurements={sharedReport.measurements}
             currentTab={currentPatientTab}
+            onSelectTab={setCurrentPatientTab}
             professional={sharedReport.professional ?? sharedReport.patient.professional}
           />
         </main>
@@ -226,8 +235,11 @@ const AppContent: React.FC = () => {
         <Header subtitle="Portal del Paciente" />
         {renderAuthErrorBanner()}
 
-        <main className="flex-1 w-full max-w-lg md:max-w-3xl mx-auto">
-          <PatientPortalView currentTab={currentPatientTab} />
+        <main className="flex-1 w-full max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto transition-all">
+          <PatientPortalView
+            currentTab={currentPatientTab}
+            onSelectTab={setCurrentPatientTab}
+          />
         </main>
 
         <BottomNav
@@ -277,6 +289,13 @@ const AppContent: React.FC = () => {
 
     if (activeMeas && activePat) {
       const allMeas = (measurements ?? []).filter((m) => m.patientId === activePat.id);
+      // Sanitizar datos sensibles antes de previsualizar como paciente (sin PIN ni tomas crudas)
+      const sanitizedPatient = {
+        ...activePat,
+        pin: '',
+        notes: undefined,
+      };
+      const sanitizedMeasurements = allMeas.map(({ takes: _takes, ...rest }) => rest);
 
       return (
         <div className={APP_SHELL_CLASS}>
@@ -299,11 +318,13 @@ const AppContent: React.FC = () => {
             </div>
           </div>
 
-          <main className="flex-1 w-full max-w-lg md:max-w-3xl lg:max-w-5xl mx-auto">
+          <main className="flex-1 w-full max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto transition-all">
             <PatientDashboard
-              patient={activePat}
-              measurements={allMeas}
+              key={activePat.id}
+              patient={sanitizedPatient}
+              measurements={sanitizedMeasurements}
               currentTab={currentPatientTab}
+              onSelectTab={setCurrentPatientTab}
               professional={professional}
               initialMeasurementId={activeMeas.id}
             />
@@ -327,7 +348,13 @@ const AppContent: React.FC = () => {
 
   return (
     <div className={APP_SHELL_CLASS}>
-      <Header subtitle="Gestión Profesional ISAK Nivel 1" />
+      <Header
+        subtitle="Gestión Profesional ISAK Nivel 1"
+        nutriNav={{
+          currentTab: currentNutriTab,
+          onSelectTab: handleSelectNutriTab,
+        }}
+      />
       {renderAuthErrorBanner()}
 
       <main className="flex-1 w-full max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto transition-all">
@@ -409,17 +436,12 @@ const AppContent: React.FC = () => {
         {currentNutriTab === 'settings' && <SettingsView />}
       </main>
 
-      {/* Navegación inferior ergonómica */}
+      {/* Navegación inferior ergonómica (solo móvil / tablet) */}
       <BottomNav
         appMode="nutri"
         currentNutriTab={currentNutriTab}
         currentPatientTab={currentPatientTab}
-        onSelectNutriTab={(tab) => {
-          setIsMeasuring(false);
-          setIsPreviewingAsPatient(false);
-          setActiveMeasurementId(null);
-          setCurrentNutriTab(tab);
-        }}
+        onSelectNutriTab={handleSelectNutriTab}
         onSelectPatientTab={setCurrentPatientTab}
       />
     </div>

@@ -243,8 +243,30 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
     return calculateFinalValue(arr) !== undefined;
   }).length;
 
+  const activeVariableStates = activeVariables.map((v, idx) => {
+    const varTakes = takes[v.key] ?? [];
+    const passVal = varTakes[currentPass - 1];
+    const hasPassVal =
+      typeof passVal === 'number' && !isNaN(passVal) && passVal > 0;
+    const requiresThird = needsThirdTake(varTakes, v.tolerance);
+    const hasThird =
+      typeof varTakes[2] === 'number' &&
+      !isNaN(varTakes[2]) &&
+      varTakes[2] > 0;
+    const vFinal = calculateFinalValue(varTakes);
+    return {
+      v,
+      idx,
+      hasPassVal,
+      requiresThird,
+      hasThird,
+      vFinal,
+      isCurrent: idx === safeIndex,
+    };
+  });
+
   return (
-    <div className="px-4 pt-4 pb-32 sm:px-6 sm:pt-6 sm:pb-32 space-y-4 max-w-lg mx-auto animate-fade-up">
+    <div className="px-4 pt-4 pb-32 sm:px-6 sm:pt-6 lg:pb-12 space-y-4 max-w-lg lg:max-w-5xl mx-auto animate-fade-up">
       {/* Encabezado con datos del paciente */}
       <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div>
@@ -271,6 +293,10 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
           Cancelar
         </button>
       </div>
+
+      {/* Layout responsive: 1 columna en móvil, 2 columnas en desktop con panel lateral de variables */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-7 space-y-4">
 
       {/* Selector de Pasadas (Series ISAK) */}
       <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800">
@@ -611,9 +637,9 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
         </div>
       )}
 
-      {/* Selector rápido horizontal de las variables de la pasada activa */}
+      {/* Selector rápido horizontal de las variables de la pasada activa (solo móvil/tablet; en desktop se muestra el panel lateral) */}
       {activeVariables.length > 0 && (
-        <div className="space-y-1">
+        <div className="space-y-1 lg:hidden">
           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
             <Layers className="w-3 h-3" /> Variables en{' '}
             {currentPass === 3
@@ -621,19 +647,8 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
               : `${currentPass === 1 ? '1ra' : '2da'} Pasada`}
           </span>
           <div className="flex items-center gap-1.5 overflow-x-auto pb-2 pt-1 scrollbar-none">
-            {activeVariables.map((v, idx) => {
-              const varTakes = takes[v.key] ?? [];
-              const passVal = varTakes[currentPass - 1];
-              const hasPassVal =
-                typeof passVal === 'number' && !isNaN(passVal) && passVal > 0;
-              const requiresThird = needsThirdTake(varTakes, v.tolerance);
-              const hasThird =
-                typeof varTakes[2] === 'number' &&
-                !isNaN(varTakes[2]) &&
-                varTakes[2] > 0;
-              const isCurrent = idx === safeIndex;
-
-              return (
+            {activeVariableStates.map(
+              ({ v, idx, hasPassVal, requiresThird, hasThird, isCurrent }) => (
                 <button
                   key={v.key}
                   type="button"
@@ -652,8 +667,8 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
                 >
                   {idx + 1}. {v.label.split(' ')[0]}
                 </button>
-              );
-            })}
+              )
+            )}
           </div>
         </div>
       )}
@@ -785,6 +800,113 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
             </button>
           </div>
         )}
+        </div>
+
+        {/* Columna Derecha Desktop (>= 1024px): Panel lateral interactivo de todas las variables de la pasada */}
+        <aside className="hidden lg:block lg:col-span-5 lg:sticky lg:top-20 space-y-3">
+          <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-brand-400" />
+                <span>
+                  {currentPass === 3
+                    ? 'Variables en Desempate'
+                    : `Variables ISAK · Pasada ${currentPass}`}
+                </span>
+              </span>
+              <span className="text-[11px] font-mono font-semibold text-brand-500 dark:text-brand-400">
+                {filledCount}/{VARIABLES.length}
+              </span>
+            </div>
+
+            {activeVariables.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                No hay variables pendientes de 3ra toma.
+              </p>
+            ) : (
+              <div className="space-y-1 max-h-[60vh] overflow-y-auto pr-1">
+                {activeVariableStates.map(
+                  ({
+                    v,
+                    idx,
+                    hasPassVal,
+                    requiresThird,
+                    hasThird,
+                    vFinal,
+                    isCurrent,
+                  }) => (
+                    <button
+                      key={v.key}
+                      type="button"
+                      onClick={() => setCurrentIndex(idx)}
+                      className={`w-full px-2.5 py-2 rounded-xl border text-left transition-all flex items-center justify-between gap-2 text-xs ${
+                        isCurrent
+                          ? currentPass === 3
+                            ? 'bg-amber-500/15 border-amber-500 text-slate-900 dark:text-white font-bold'
+                            : 'bg-brand-500/15 border-brand-500 text-slate-900 dark:text-white font-bold'
+                          : requiresThird && !hasThird
+                          ? 'bg-amber-500/10 border-amber-500/35 text-amber-800 dark:text-amber-200 hover:bg-amber-500/15'
+                          : hasPassVal
+                          ? 'bg-slate-50 dark:bg-slate-900/70 border-brand-500/25 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                          : 'bg-white/70 dark:bg-slate-950/60 border-slate-200/80 dark:border-slate-800/80 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`inline-flex items-center justify-center w-5 h-5 rounded-md text-[10px] font-mono font-bold shrink-0 ${
+                            isCurrent
+                              ? currentPass === 3
+                                ? 'bg-amber-500 text-slate-950'
+                                : 'bg-brand-500 text-slate-950'
+                              : hasPassVal
+                              ? 'bg-brand-500/20 text-brand-700 dark:text-brand-300'
+                              : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <span className="block truncate">{v.label}</span>
+                          <span className="text-[10px] text-slate-400 dark:text-slate-500 block">
+                            {GROUP_LABELS[v.group]}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-right font-mono shrink-0">
+                        <span className="text-[11px] font-semibold text-slate-900 dark:text-white block">
+                          {vFinal !== undefined ? `${vFinal} ${v.unit}` : '—'}
+                        </span>
+                        {requiresThird && !hasThird && (
+                          <span className="text-[9px] text-amber-600 dark:text-amber-300 font-sans font-bold block">
+                            Req. T3
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+
+            {filledCount > 0 && (
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={isSaving}
+                className="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-md shadow-emerald-500/20 disabled:opacity-40 transition-all flex items-center justify-center gap-1.5"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>
+                  {isSaving
+                    ? 'Guardando...'
+                    : `Guardar Medición (${filledCount}/${VARIABLES.length})`}
+                </span>
+              </button>
+            )}
+          </div>
+        </aside>
+      </div>
     </div>
   );
 };

@@ -55,10 +55,30 @@ Este documento registra la jerga funcional, entidades de negocio y conceptos ant
 - **Alcance / Propósito**: Indicador directo y altamente sensible de la evolución de la adiposidad subcutánea entre consultas, sin depender de supuestos de ecuaciones predictivas de porcentaje graso.
 - **Lo que NO es**: No es un porcentaje de grasa corporal ni incluye los pliegues de bíceps y cresta ilíaca (estos últimos se emplean en otras ecuaciones como Durnin & Womersley o Withers masculino).
 
+### Suma 8 Pliegues
+- **Definición**: Sumatoria directa (en $\text{mm}$) de la totalidad de los ocho pliegues cutáneos medidos en el protocolo ISAK Nivel 1 (Perfil Restringido): los seis sitios de Suma 6 más bíceps y cresta ilíaca.
+- **Alcance / Propósito**: Ofrece una lectura global y completa de la adiposidad subcutánea medida en la sesión, complementando a la Suma 6 al incorporar sitios del brazo anterior y la región ilíaca.
+- **Lo que NO es**: No reemplaza la Suma 6 para comparaciones con referencias históricas que utilizan seis sitios ni equivale a un porcentaje graso corporal.
+
+### Distribución de Pliegues (Tronco vs. Extremidades)
+- **Definición**: Desglose de la sumatoria total de pliegues cutáneos en dos regiones anatómicas: **Tronco** (subescapular, cresta ilíaca, supraespinal y abdominal) y **Extremidades** (tríceps, bíceps, muslo medial y pantorrilla), expresado tanto en milímetros como en proporción porcentual del total.
+- **Alcance / Propósito**: Permite visualizar de forma descriptiva cómo se distribuye el tejido adiposo subcutáneo entre la zona central y los miembros, y observar en qué región se concentran los cambios entre consultas.
+- **Lo que NO es**: No constituye una medición de grasa visceral intraabdominal ni un diagnóstico metabólico automático.
+
+### Perímetros Corregidos por Pliegue (Brazo y Pantorrilla)
+- **Definición**: Estimación del perímetro muscular-óseo de un segmento corporal obtenida al descontar el espesor del pliegue cutáneo subcutáneo correspondiente (convertido a centímetros) al perímetro medido: **Brazo corregido** (brazo flexionado en tensión menos pliegue tricipital) y **Pantorrilla corregida** (perímetro máximo de pantorrilla menos pliegue de pantorrilla).
+- **Alcance / Propósito**: Aíslan mejor el componente músculo-esquelético regional del componente graso subcutáneo; forman parte del cálculo de **Mesomorfia** en Heath-Carter y sirven para seguir cambios de desarrollo muscular en tren superior e inferior.
+- **Lo que NO es**: No descuentan el componente óseo ni equivalen a un área transversal en $\text{cm}^2$ como el AMB.
+
 ### Índice Cintura/Cadera (ICC)
 - **Definición**: Cociente adimensional obtenido al dividir el perímetro mínimo de cintura por el perímetro máximo de cadera.
 - **Alcance / Propósito**: Describe el patrón de distribución corporal entre la zona central (tronco) y la zona periférica (cadera) para seguir cambios de proporciones entre controles.
 - **Lo que NO es**: No mide directamente el porcentaje total de grasa corporal ni sustituye una evaluación clínica integral.
+
+### Índice Cintura/Estatura (ICE — *Waist-to-Height Ratio* / WHtR)
+- **Definición**: Cociente adimensional obtenido al dividir el perímetro mínimo de cintura por la talla corporal, ambos expresados en centímetros.
+- **Alcance / Propósito**: Relaciona el contorno de la zona central del tronco directamente con la estatura de la persona, complementando al ICC como referencia descriptiva de proporción central a lo largo del seguimiento.
+- **Lo que NO es**: No requiere el perímetro de cadera, no estima el porcentaje de grasa total y no emite por sí solo un diagnóstico clínico automático.
 
 ### Índice Ponderal (HWR — *Height-Weight Ratio*)
 - **Definición**: Relación entre la talla corporal en centímetros y la raíz cúbica del peso corporal en kilogramos ($\text{talla} / \sqrt[3]{\text{peso}}$).

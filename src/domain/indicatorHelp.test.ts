@@ -17,14 +17,20 @@ const EXPECTED_KEYS: IndicatorHelpKey[] = [
   'fmi',
   'ffmi',
   'sum6',
+  'sum8',
   'waistHipRatio',
+  'waistHeightRatio',
   'armMuscleArea',
+  'correctedGirths',
+  'skinfoldProfile',
   'isakTable',
   'somatochart',
   'hwr',
   'evolutionWeight',
+  'evolutionFatVsLean',
   'evolutionFatPct',
   'evolutionSum6',
+  'evolutionGirths',
   'evolutionComparison',
 ];
 
@@ -67,6 +73,9 @@ describe('Catálogo de ayudas explicativas para pacientes (indicatorHelp)', () =
     expect(getIndicatorHelp('fmi').acronym).toContain('Fat Mass Index');
     expect(getIndicatorHelp('ffmi').acronym).toContain('Fat-Free Mass Index');
     expect(getIndicatorHelp('armMuscleArea').whatItMeasures).toContain('Heymsfield');
+    expect(getIndicatorHelp('waistHeightRatio').acronym).toContain('WHtR');
+    expect(getIndicatorHelp('correctedGirths').whatItMeasures).toContain('pantorrilla');
+    expect(getIndicatorHelp('skinfoldProfile').whatItMeasures).toContain('tronco');
     expect(getIndicatorHelp('hwr').whatItMeasures).toContain('Height-Weight Ratio');
     expect(getIndicatorHelp('somatochart').whatItMeasures).toContain('eje X');
     expect(getIndicatorHelp('somatochart').whatItMeasures).toContain('eje Y');

@@ -7,14 +7,20 @@ export type IndicatorHelpKey =
   | 'fmi'
   | 'ffmi'
   | 'sum6'
+  | 'sum8'
   | 'waistHipRatio'
+  | 'waistHeightRatio'
   | 'armMuscleArea'
+  | 'correctedGirths'
+  | 'skinfoldProfile'
   | 'isakTable'
   | 'somatochart'
   | 'hwr'
   | 'evolutionWeight'
+  | 'evolutionFatVsLean'
   | 'evolutionFatPct'
   | 'evolutionSum6'
+  | 'evolutionGirths'
   | 'evolutionComparison';
 
 export interface IndicatorHelpContent {
@@ -109,6 +115,19 @@ export const INDICATOR_HELP: Record<IndicatorHelpKey, IndicatorHelpContent> = {
     professionalNote: DEFAULT_PROFESSIONAL_NOTE,
   },
 
+  sum8: {
+    key: 'sum8',
+    title: 'Suma de 8 Pliegues Cutáneos',
+    acronym: 'Suma 8 Pliegues (mm)',
+    whatItMeasures:
+      'Es la suma directa en milímetros de la totalidad de los ocho pliegues cutáneos del protocolo ISAK Nivel 1: los seis sitios de Suma 6 más bíceps y cresta ilíaca.',
+    howToReadEvolution:
+      'Complementa a la Suma 6 ofreciendo una lectura completa de todos los pliegues medidos en la sesión, útil para detectar cambios globales en la adiposidad subcutánea a lo largo de tus controles.',
+    missingDataRequirements:
+      'Para calcular la Suma 8 Pliegues deben estar registrados los 8 pliegues del protocolo ISAK Nivel 1 (tríceps, subescapular, bíceps, cresta ilíaca, supraespinal, abdominal, muslo medial y pantorrilla).',
+    professionalNote: DEFAULT_PROFESSIONAL_NOTE,
+  },
+
   waistHipRatio: {
     key: 'waistHipRatio',
     title: 'Índice Cintura / Cadera',
@@ -122,6 +141,19 @@ export const INDICATOR_HELP: Record<IndicatorHelpKey, IndicatorHelpContent> = {
     professionalNote: DEFAULT_PROFESSIONAL_NOTE,
   },
 
+  waistHeightRatio: {
+    key: 'waistHeightRatio',
+    title: 'Índice Cintura / Estatura (ICE)',
+    acronym: 'ICE · WHtR (Waist-to-Height Ratio)',
+    whatItMeasures:
+      'Es el cociente que resulta de dividir el perímetro mínimo de cintura por tu estatura, ambos medidos en centímetros. Relaciona el contorno de la zona central del tronco directamente con tu altura.',
+    howToReadEvolution:
+      'Complementa al Índice Cintura/Cadera porque toma tu estatura como referencia fija en adultos, facilitando seguir la evolución del perímetro central entre consultas.',
+    missingDataRequirements:
+      'Para calcular el Índice Cintura/Estatura se requieren el perímetro mínimo de cintura y la talla corporal registrados en la consulta.',
+    professionalNote: DEFAULT_PROFESSIONAL_NOTE,
+  },
+
   armMuscleArea: {
     key: 'armMuscleArea',
     title: 'Área Muscular de Brazo (AMB)',
@@ -132,6 +164,32 @@ export const INDICATOR_HELP: Record<IndicatorHelpKey, IndicatorHelpContent> = {
       'Sirve como indicador regional para seguir la evolución de la masa muscular en el tren superior. Un aumento con pliegue tricipital estable o menor suele acompañar mejoras en el desarrollo muscular del brazo.',
     missingDataRequirements:
       'Para calcular el AMB se necesitan el perímetro de brazo relajado y el pliegue cutáneo de tríceps.',
+    professionalNote: DEFAULT_PROFESSIONAL_NOTE,
+  },
+
+  correctedGirths: {
+    key: 'correctedGirths',
+    title: 'Perímetros Corregidos por Pliegue',
+    acronym: 'Brazo y Pantorrilla corregidos (cm)',
+    whatItMeasures:
+      'Estiman el contorno músculo-esquelético del brazo flexionado y de la pantorrilla descontando el espesor del pliegue cutáneo correspondiente (convertido a centímetros): brazo flexionado menos pliegue de tríceps, y pantorrilla máxima menos pliegue de pantorrilla.',
+    howToReadEvolution:
+      'Al restar el componente graso subcutáneo de cada segmento, permiten observar con mayor claridad si el desarrollo muscular de tren superior e inferior aumenta, se mantiene o disminuye entre controles.',
+    missingDataRequirements:
+      'Para calcular Brazo corregido se necesitan brazo flexionado en tensión y pliegue tricipital; para Pantorrilla corregida se necesitan perímetro y pliegue de pantorrilla.',
+    professionalNote: DEFAULT_PROFESSIONAL_NOTE,
+  },
+
+  skinfoldProfile: {
+    key: 'skinfoldProfile',
+    title: 'Perfil de Pliegues y Distribución Corporal',
+    acronym: '8 sitios · Tronco vs. Extremidades',
+    whatItMeasures:
+      'Muestra el espesor en milímetros de cada uno de los 8 pliegues cutáneos medidos y resume qué proporción del total se concentra en el tronco (subescapular, cresta ilíaca, supraespinal y abdominal) frente a las extremidades (tríceps, bíceps, muslo medial y pantorrilla).',
+    howToReadEvolution:
+      'Comparar las barras con la consulta anterior te permite ver de forma visual en qué sitios específicos disminuyó, aumentó o se mantuvo estable el tejido subcutáneo.',
+    missingDataRequirements:
+      'Cada barra muestra los pliegues efectivamente registrados en la consulta. El balance porcentual Tronco vs. Extremidades se calcula cuando están completos los 8 sitios ISAK Nivel 1.',
     professionalNote: DEFAULT_PROFESSIONAL_NOTE,
   },
 
@@ -181,9 +239,22 @@ export const INDICATOR_HELP: Record<IndicatorHelpKey, IndicatorHelpContent> = {
     whatItMeasures:
       'Muestra la trayectoria cronológica de tu peso corporal total registrado en cada consulta.',
     howToReadEvolution:
-      'El peso corporal refleja la suma de todos los tejidos y líquidos del cuerpo, por lo que puede fluctuar por hidratación o cambios musculares. Interpretalo siempre junto a los gráficos de porcentaje graso y suma de 6 pliegues para distinguir cambios de peso de cambios de composición corporal.',
+      'El peso corporal refleja la suma de todos los tejidos y líquidos del cuerpo, por lo que puede fluctuar por hidratación o cambios musculares. Interpretalo siempre junto a los gráficos de masa grasa/magra, porcentaje graso y suma de 6 pliegues para distinguir cambios de peso de cambios de composición corporal.',
     missingDataRequirements:
       'Se requieren al menos dos consultas con registro de peso corporal para trazar la curva de evolución.',
+    professionalNote: DEFAULT_PROFESSIONAL_NOTE,
+  },
+
+  evolutionFatVsLean: {
+    key: 'evolutionFatVsLean',
+    title: 'Evolución de Masa Grasa vs. Masa Magra',
+    acronym: 'Composición en kg',
+    whatItMeasures:
+      'Grafica en kilogramos cómo evolucionan en paralelo los dos grandes compartimentos del cuerpo: la Masa Grasa estimada y la Masa Magra o Libre de Grasa (músculo, hueso, órganos y agua corporal).',
+    howToReadEvolution:
+      'Permite entender qué explica las variaciones de peso corporal: por ejemplo, conservar o aumentar la masa magra mientras cambia la masa grasa a lo largo de un proceso nutricional o de entrenamiento.',
+    missingDataRequirements:
+      'Se requieren al menos dos consultas con estimación válida de composición corporal (peso, talla y pliegues cutáneos del método elegido).',
     professionalNote: DEFAULT_PROFESSIONAL_NOTE,
   },
 
@@ -213,16 +284,29 @@ export const INDICATOR_HELP: Record<IndicatorHelpKey, IndicatorHelpContent> = {
     professionalNote: DEFAULT_PROFESSIONAL_NOTE,
   },
 
+  evolutionGirths: {
+    key: 'evolutionGirths',
+    title: 'Evolución de Perímetros Clave',
+    acronym: 'Cintura y Perímetros Corregidos (cm)',
+    whatItMeasures:
+      'Muestra la evolución en centímetros del perímetro mínimo de cintura junto con los perímetros corregidos por pliegue de brazo y pantorrilla.',
+    howToReadEvolution:
+      'Permite observar en paralelo cómo evoluciona el contorno de la zona central y la estructura muscular de las extremidades a lo largo de los distintos controles.',
+    missingDataRequirements:
+      'Se requieren al menos dos consultas con registro de cintura o de las mediciones necesarias para calcular brazo y pantorrilla corregidos.',
+    professionalNote: DEFAULT_PROFESSIONAL_NOTE,
+  },
+
   evolutionComparison: {
     key: 'evolutionComparison',
-    title: 'Comparativa: Primera vs. Última Consulta',
-    acronym: 'Balance acumulado',
+    title: 'Comparador Flexible de Consultas (A vs. B)',
+    acronym: 'Balance entre dos fechas',
     whatItMeasures:
-      'Resume el cambio neto acumulado entre tu primera medición registrada y la consulta más reciente en tres indicadores clave: Peso corporal, % de Grasa y Suma de 6 Pliegues.',
+      'Permite elegir cualquier consulta base (A) y cualquier consulta objetivo (B) para ver la diferencia neta (Δ) en Peso, % Graso, Masa Grasa (kg), Masa Magra (kg), Suma 6 y Suma 8 pliegues, Cintura y Perímetros Corregidos.',
     howToReadEvolution:
-      'Leer las tres filas en conjunto ofrece una mirada completa del proceso. Por ejemplo, en escenarios de recomposición corporal es frecuente ver el peso casi estable (o con pequeños cambios) mientras disminuyen el porcentaje graso y la suma de pliegues.',
+      'Por defecto compara tu primera y tu última consulta, pero podés elegir dos fechas puntuales para evaluar una etapa específica de entrenamiento o plan alimentario. Los valores de variación son informativos y se leen en conjunto.',
     missingDataRequirements:
-      'Se necesitan al menos dos consultas registradas para calcular la diferencia entre la primera y la última evaluación. Si una métrica muestra "—", faltaron datos en alguna de las dos consultas.',
+      'Se necesitan al menos dos consultas registradas para habilitar la comparativa. Si una métrica muestra "—", faltaron datos en alguna de las dos fechas elegidas.',
     professionalNote: DEFAULT_PROFESSIONAL_NOTE,
   },
 };

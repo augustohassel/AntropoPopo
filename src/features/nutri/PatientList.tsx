@@ -21,7 +21,11 @@ import { db, deletePatientFromDb, savePatientToDb } from '../../db';
 import { Patient } from '../../types';
 import { PatientModal } from './PatientModal';
 import { CsvImportModal } from './CsvImportModal';
-import { computeResults, formatMeasurementDateLabel } from '../../utils/calculator';
+import {
+  computeResults,
+  formatMeasurementDateLabel,
+  sortMeasurementsChronological,
+} from '../../utils/calculator';
 
 interface PatientListProps {
   onSelectPatient: (patientId: string) => void;
@@ -92,41 +96,56 @@ export const PatientList: React.FC<PatientListProps> = ({
       (p.email?.toLowerCase().includes(normalizedSearch) ?? false)
   );
 
+  const totalPatientsCount = (patients ?? []).length;
+  const totalMeasurementsCount = (measurements ?? []).length;
+
   return (
-    <div className="px-4 pt-4 pb-32 sm:px-6 sm:pt-6 sm:pb-32 space-y-4 max-w-lg md:max-w-3xl lg:max-w-4xl mx-auto">
-      {/* Barra superior con buscador y botones */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nombre o email..."
-            className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand-500"
-          />
+    <div className="px-4 pt-4 pb-32 sm:px-6 sm:pt-6 lg:pb-12 space-y-4 w-full">
+      {/* Encabezado y barra superior con buscador y botones */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="hidden lg:block shrink-0">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white leading-tight">
+            Mis Pacientes
+          </h2>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            {totalPatientsCount} {totalPatientsCount === 1 ? 'paciente' : 'pacientes'} ·{' '}
+            {totalMeasurementsCount} {totalMeasurementsCount === 1 ? 'medición' : 'mediciones'}
+          </span>
         </div>
-        <button
-          onClick={() => setIsCsvModalOpen(true)}
-          title="Importar controles y pacientes vía CSV"
-          className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white font-semibold text-xs shrink-0 transition-all"
-        >
-          <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-          <span className="hidden sm:inline">CSV</span>
-        </button>
-        <button
-          onClick={handleOpenCreateModal}
-          className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand-500 text-slate-950 font-bold text-xs hover:bg-brand-400 shadow-lg shadow-brand-500/20 shrink-0 transition-all"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>Nuevo</span>
-        </button>
+
+        <div className="flex items-center gap-2 flex-1 lg:max-w-xl">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por nombre o email..."
+              className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand-500"
+            />
+          </div>
+          <button
+            onClick={() => setIsCsvModalOpen(true)}
+            title="Importar controles y pacientes vía CSV"
+            className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white font-semibold text-xs shrink-0 transition-all"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+            <span className="hidden sm:inline">CSV</span>
+          </button>
+          <button
+            onClick={handleOpenCreateModal}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand-500 text-slate-950 font-bold text-xs hover:bg-brand-400 shadow-lg shadow-brand-500/20 shrink-0 transition-all"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Nuevo</span>
+          </button>
+        </div>
       </div>
 
-      {/* Lista de pacientes */}
-      <div className="space-y-3">
+      {/* Lista / Grilla multi-columna de pacientes */}
+      <div>
         {(patients ?? []).length === 0 ? (
-          <div className="p-8 text-center glass-panel rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="p-8 text-center glass-panel rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 max-w-lg mx-auto">
             <span className="text-[10px] font-bold uppercase tracking-wider text-brand-400 block">
               Paso 2 de 2 · Comenzar a Evaluar
             </span>
@@ -160,14 +179,13 @@ export const PatientList: React.FC<PatientListProps> = ({
             </p>
           </div>
         ) : (
-          filteredPatients.map((patient) => {
-            const patientMeas = (measurements ?? [])
-              .filter((m) => m.patientId === patient.id)
-              .sort(
-                (a, b) =>
-                  new Date(b.date).getTime() - new Date(a.date).getTime() ||
-                  b.createdAt - a.createdAt
-              );
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+          {filteredPatients.map((patient) => {
+            const patientMeas = [
+              ...sortMeasurementsChronological(
+                (measurements ?? []).filter((m) => m.patientId === patient.id)
+              ),
+            ].reverse();
 
             const latestMeas = patientMeas[0];
             const results = latestMeas
@@ -395,7 +413,8 @@ export const PatientList: React.FC<PatientListProps> = ({
                 )}
               </div>
             );
-          })
+          })}
+          </div>
         )}
       </div>
 

@@ -1,10 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildEvolutionData,
-  calculateEvolutionComparison,
+  calculateDaysBetween,
+  calculateDelta,
   calculateFinalValue,
   calculateRelativeDiffPct,
+  compareEvolutionPoints,
   computeResults,
+  formatSignedDelta,
+  getPreviousMeasurement,
+  getSomatotypeTrajectory,
   getVariablesNeedingThirdTake,
   needsThirdTake,
   siriEquation,
@@ -88,7 +93,17 @@ describe('Calculadora Antropométrica AntropoPopo', () => {
     // Sumas de pliegues
     expect(results.sum6).toBe(66.5);
     expect(results.sum7).toBe(69.25);
+    expect(results.sum8).toBe(82.75);
     expect(results.sum4DW).toBe(30.25);
+
+    // Índice Cintura / Estatura (ICE) y distribución de pliegues
+    expect(results.waistHeightRatio).toBe(0.46);
+    expect(results.skinfoldDistribution).toBeDefined();
+    expect(results.skinfoldDistribution!.trunkMm).toBe(45.5);
+    expect(results.skinfoldDistribution!.extremityMm).toBe(37.25);
+    expect(results.skinfoldDistribution!.totalMm).toBe(82.75);
+    expect(results.skinfoldDistribution!.trunkPct).toBe(55.0);
+    expect(results.skinfoldDistribution!.extremityPct).toBe(45.0);
 
     // Withers (atletas) coincide exacto con el Excel
     expect(results.withers).toBeDefined();
@@ -208,20 +223,113 @@ describe('Calculadora Antropométrica AntropoPopo', () => {
       expect(evoData[0].suma6).toBeGreaterThan(evoData[1].suma6!);
     });
 
-    it('calcula comparativa primera vs última consulta', () => {
+    it('calcula comparativa primera vs última consulta mediante compareEvolutionPoints', () => {
       const evoData = buildEvolutionData([m1, m2], dummyPatient);
-      const comparison = calculateEvolutionComparison(evoData);
+      const comparison = compareEvolutionPoints(evoData[0], evoData[1]);
 
       expect(comparison).toBeDefined();
-      expect(comparison!.firstDate).toBe('2026-01-10');
-      expect(comparison!.lastDate).toBe('2026-03-15');
+      expect(comparison!.fromDate).toBe('2026-01-10');
+      expect(comparison!.toDate).toBe('2026-03-15');
       // Peso bajó de 85 a 82 kg -> diff = -3.0
       expect(comparison!.peso.first).toBe(85.0);
       expect(comparison!.peso.last).toBe(82.0);
       expect(comparison!.peso.diff).toBe(-3.0);
 
-      // Con menos de 2 mediciones devuelve undefined
-      expect(calculateEvolutionComparison([evoData[0]])).toBeUndefined();
+      // Si falta alguno de los dos puntos devuelve undefined
+      expect(compareEvolutionPoints(evoData[0], undefined)).toBeUndefined();
+      expect(compareEvolutionPoints(undefined, evoData[0])).toBeUndefined();
+    });
+
+    it('calcula deltas seguros, formato con signo sin -0 y días entre consultas', () => {
+      expect(calculateDelta(82.0, 85.0)).toBe(-3.0);
+      expect(calculateDelta(82.0, 82.0)).toBe(0);
+      expect(calculateDelta(undefined, 82.0)).toBeUndefined();
+      expect(calculateDelta(Number.NaN, 82.0)).toBeUndefined();
+
+      expect(formatSignedDelta(1.25, 'kg', 1)).toBe('+1.3 kg');
+      expect(formatSignedDelta(-0.8, '%', 1)).toBe('-0.8%');
+      expect(formatSignedDelta(-0.0001, 'cm', 1)).toBe('0.0 cm');
+      expect(formatSignedDelta(undefined, 'kg')).toBeUndefined();
+
+      expect(calculateDaysBetween('2026-01-10', '2026-03-15')).toBe(64);
+      expect(calculateDaysBetween('2026-03-15', '2026-01-10')).toBe(64);
+      expect(calculateDaysBetween('2026-03-14', '2026-03-15')).toBe(1);
+      expect(calculateDaysBetween('2026-03-15', '2026-03-15')).toBe(0);
+      expect(calculateDaysBetween('invalida', '2026-03-15')).toBeUndefined();
+    });
+
+    it('obtiene la medición cronológica previa y compara consultas flexibles A vs B', () => {
+      const m3: Measurement = {
+        ...m2,
+        id: 'm-3',
+        date: '2026-05-01',
+        createdAt: 3000,
+        finals: {
+          ...m2.finals,
+          weight: 80.5,
+          waist: 81.0,
+        },
+      };
+
+      const prevFirst = getPreviousMeasurement([m3, m1, m2], 'm-1');
+      expect(prevFirst.previous).toBeUndefined();
+      expect(prevFirst.index).toBe(0);
+      expect(prevFirst.total).toBe(3);
+
+      const prevSecond = getPreviousMeasurement([m3, m1, m2], 'm-2');
+      expect(prevSecond.previous?.id).toBe('m-1');
+      expect(prevSecond.index).toBe(1);
+
+      const evoData = buildEvolutionData([m3, m1, m2], dummyPatient);
+      const comp = compareEvolutionPoints(evoData[0], evoData[2]);
+      expect(comp).toBeDefined();
+      expect(comp!.fromId).toBe('m-1');
+      expect(comp!.toId).toBe('m-3');
+      expect(comp!.peso.diff).toBe(-4.5);
+      expect(comp!.suma8.first).toBe(102);
+      expect(comp!.cintura.first).toBeUndefined();
+      expect(comp!.cintura.last).toBe(81.0);
+      expect(comp!.cintura.diff).toBeUndefined();
+      expect(comp!.daysBetween).toBe(111);
+    });
+
+    it('construye trayectoria de somatotipo cronológica excluyendo consultas futuras', () => {
+      const fullFinals = (weight: number): Finals => ({
+        weight,
+        height: 180,
+        humerus: 7.2,
+        femur: 9.8,
+        armRelaxed: 34,
+        armFlexed: 36,
+        waist: 82,
+        hip: 96,
+        calfGirth: 37,
+        triceps: 9,
+        subscapular: 11,
+        biceps: 5,
+        iliacCrest: 14,
+        supraspinale: 10,
+        abdominal: 15,
+        thigh: 18,
+        calf: 9,
+      });
+
+      const s1: Measurement = { ...m1, id: 's-1', date: '2026-01-10', finals: fullFinals(85) };
+      const s2: Measurement = { ...m2, id: 's-2', date: '2026-03-10', finals: fullFinals(82) };
+      const s3: Measurement = {
+        ...m2,
+        id: 's-3',
+        date: '2026-05-10',
+        createdAt: 3000,
+        finals: fullFinals(79),
+      };
+
+      const trajAtS2 = getSomatotypeTrajectory([s3, s1, s2], dummyPatient, 's-2');
+      expect(trajAtS2).toHaveLength(2);
+      expect(trajAtS2.map((p) => p.id)).toEqual(['s-1', 's-2']);
+      expect(trajAtS2.map((p) => p.step)).toEqual([1, 2]);
+      expect(trajAtS2[0].isCurrent).toBe(false);
+      expect(trajAtS2[1].isCurrent).toBe(true);
     });
   });
 });

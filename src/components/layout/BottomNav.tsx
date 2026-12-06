@@ -40,7 +40,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     ];
 
     return (
-      <nav className="fixed bottom-0 left-0 right-0 z-30 glass-panel border-t border-slate-200 dark:border-slate-800/80 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 px-4">
+      <nav className="fixed bottom-0 left-0 right-0 z-30 lg:hidden glass-panel border-t border-slate-200 dark:border-slate-800/80 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 px-4">
         <div className="max-w-md mx-auto flex items-center justify-around">
           {nutriTabs.map((tab) => {
             const Icon = tab.icon;
@@ -105,7 +105,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 glass-panel border-t border-slate-200 dark:border-slate-800/80 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 px-4">
+    <nav className="fixed bottom-0 left-0 right-0 z-30 lg:hidden glass-panel border-t border-slate-200 dark:border-slate-800/80 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 px-4">
       <div className="max-w-md mx-auto flex items-center justify-around">
         {patientTabs.map((tab) => {
           const Icon = tab.icon;
