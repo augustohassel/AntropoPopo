@@ -499,14 +499,6 @@ export interface MetricComparison {
   diff?: number;
 }
 
-export interface EvolutionSummary {
-  firstDate: string;
-  lastDate: string;
-  peso: MetricComparison;
-  grasaPct: MetricComparison;
-  suma6: MetricComparison;
-}
-
 export interface FlexibleEvolutionComparison {
   fromId: string;
   toId: string;
@@ -741,30 +733,5 @@ export function compareEvolutionPoints(
     cintura: calcMetric(from.cintura, to.cintura, 1),
     brazoCorregido: calcMetric(from.brazoCorregido, to.brazoCorregido, 1),
     pantorrillaCorregida: calcMetric(from.pantorrillaCorregida, to.pantorrillaCorregida, 1),
-  };
-}
-
-/**
- * Calcula la comparativa entre la primera y la última medición de la serie
- */
-export function calculateEvolutionComparison(
-  evolutionData: EvolutionPoint[]
-): EvolutionSummary | undefined {
-  if (evolutionData.length < 2) return undefined;
-  const first = evolutionData[0];
-  const last = evolutionData[evolutionData.length - 1];
-
-  const calcDiff = (lastVal?: number, firstVal?: number): MetricComparison => ({
-    first: firstVal,
-    last: lastVal,
-    diff: calculateDelta(lastVal, firstVal, 1),
-  });
-
-  return {
-    firstDate: first.dateLabel || first.date,
-    lastDate: last.dateLabel || last.date,
-    peso: calcDiff(last.peso, first.peso),
-    grasaPct: calcDiff(last.grasaPct, first.grasaPct),
-    suma6: calcDiff(last.suma6, first.suma6),
   };
 }

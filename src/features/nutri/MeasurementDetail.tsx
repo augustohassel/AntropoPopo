@@ -13,7 +13,7 @@ import {
   FileText,
   LineChart,
 } from 'lucide-react';
-import { Measurement, Patient, ProfessionalProfile } from '../../types';
+import { FatResult, Measurement, Patient, ProfessionalProfile } from '../../types';
 import {
   computeResults,
   formatMeasurementDateLabel,
@@ -41,6 +41,72 @@ import { generateCsvTemplate, downloadCsvFile } from '../../utils/csv';
 
 const SECONDARY_ACTION_BTN_CLASS =
   'flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-slate-100/85 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700/60 font-semibold text-xs hover:bg-slate-200 dark:hover:bg-slate-700 transition-all whitespace-nowrap shrink-0';
+
+interface FatMethodComparisonCardProps {
+  title: string;
+  result: FatResult;
+  isPrimary: boolean;
+  accent: 'brand' | 'sky';
+}
+
+const FatMethodComparisonCard: React.FC<FatMethodComparisonCardProps> = ({
+  title,
+  result,
+  isPrimary,
+  accent,
+}) => (
+  <div className="p-3 rounded-xl bg-white/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/80 space-y-1">
+    <div className="flex items-center justify-between gap-2 font-semibold">
+      <div className="flex items-center gap-1.5 min-w-0">
+        <span className="text-slate-900 dark:text-white truncate">{title}</span>
+        {isPrimary && (
+          <span
+            className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0 ${
+              accent === 'brand'
+                ? 'bg-brand-500/15 text-brand-600 dark:text-brand-300'
+                : 'bg-sky-500/15 text-sky-600 dark:text-sky-300'
+            }`}
+          >
+            Principal
+          </span>
+        )}
+      </div>
+      <span
+        className={`font-mono font-bold shrink-0 ${
+          accent === 'brand' ? 'text-brand-400' : 'text-sky-400'
+        }`}
+      >
+        {result.fatPct}%
+      </span>
+    </div>
+    <div className="grid grid-cols-4 gap-1 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+      <div>
+        <span className="block text-slate-400 dark:text-slate-500">Grasa</span>
+        <span className="font-mono text-slate-800 dark:text-slate-200">
+          {result.fatKg} kg
+        </span>
+      </div>
+      <div>
+        <span className="block text-slate-400 dark:text-slate-500">Magra</span>
+        <span className="font-mono text-slate-800 dark:text-slate-200">
+          {result.leanKg} kg
+        </span>
+      </div>
+      <div>
+        <span className="block text-slate-400 dark:text-slate-500">FMI</span>
+        <span className="font-mono text-slate-800 dark:text-slate-200">
+          {result.fmi}
+        </span>
+      </div>
+      <div>
+        <span className="block text-slate-400 dark:text-slate-500">FFMI</span>
+        <span className="font-mono text-slate-800 dark:text-slate-200">
+          {result.ffmi}
+        </span>
+      </div>
+    </div>
+  </div>
+);
 
 interface MeasurementDetailProps {
   measurement: Measurement;
@@ -374,111 +440,21 @@ export const MeasurementDetail: React.FC<MeasurementDetailProps> = ({
 
                   <div className="space-y-2 text-xs">
                     {results.withers && (
-                      <div className="p-3 rounded-xl bg-white/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/80 space-y-1">
-                        <div className="flex items-center justify-between gap-2 font-semibold">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-slate-900 dark:text-white truncate">
-                              Withers et al. (1987) — Atletas
-                            </span>
-                            {results.primaryFat?.method === 'WITHERS' && (
-                              <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-brand-500/15 text-brand-600 dark:text-brand-300 shrink-0">
-                                Principal
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-brand-400 font-mono font-bold shrink-0">
-                            {results.withers.fatPct}%
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-4 gap-1 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
-                          <div>
-                            <span className="block text-slate-400 dark:text-slate-500">
-                              Grasa
-                            </span>
-                            <span className="font-mono text-slate-800 dark:text-slate-200">
-                              {results.withers.fatKg} kg
-                            </span>
-                          </div>
-                          <div>
-                            <span className="block text-slate-400 dark:text-slate-500">
-                              Magra
-                            </span>
-                            <span className="font-mono text-slate-800 dark:text-slate-200">
-                              {results.withers.leanKg} kg
-                            </span>
-                          </div>
-                          <div>
-                            <span className="block text-slate-400 dark:text-slate-500">
-                              FMI
-                            </span>
-                            <span className="font-mono text-slate-800 dark:text-slate-200">
-                              {results.withers.fmi}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="block text-slate-400 dark:text-slate-500">
-                              FFMI
-                            </span>
-                            <span className="font-mono text-slate-800 dark:text-slate-200">
-                              {results.withers.ffmi}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+                      <FatMethodComparisonCard
+                        title="Withers et al. (1987) — Atletas"
+                        result={results.withers}
+                        isPrimary={results.primaryFat?.method === 'WITHERS'}
+                        accent="brand"
+                      />
                     )}
 
                     {results.dw && (
-                      <div className="p-3 rounded-xl bg-white/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/80 space-y-1">
-                        <div className="flex items-center justify-between gap-2 font-semibold">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-slate-900 dark:text-white truncate">
-                              Durnin & Womersley (1974)
-                            </span>
-                            {results.primaryFat?.method === 'DW' && (
-                              <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-600 dark:text-sky-300 shrink-0">
-                                Principal
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-sky-400 font-mono font-bold shrink-0">
-                            {results.dw.fatPct}%
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-4 gap-1 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
-                          <div>
-                            <span className="block text-slate-400 dark:text-slate-500">
-                              Grasa
-                            </span>
-                            <span className="font-mono text-slate-800 dark:text-slate-200">
-                              {results.dw.fatKg} kg
-                            </span>
-                          </div>
-                          <div>
-                            <span className="block text-slate-400 dark:text-slate-500">
-                              Magra
-                            </span>
-                            <span className="font-mono text-slate-800 dark:text-slate-200">
-                              {results.dw.leanKg} kg
-                            </span>
-                          </div>
-                          <div>
-                            <span className="block text-slate-400 dark:text-slate-500">
-                              FMI
-                            </span>
-                            <span className="font-mono text-slate-800 dark:text-slate-200">
-                              {results.dw.fmi}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="block text-slate-400 dark:text-slate-500">
-                              FFMI
-                            </span>
-                            <span className="font-mono text-slate-800 dark:text-slate-200">
-                              {results.dw.ffmi}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+                      <FatMethodComparisonCard
+                        title="Durnin & Womersley (1974)"
+                        result={results.dw}
+                        isPrimary={results.primaryFat?.method === 'DW'}
+                        accent="sky"
+                      />
                     )}
                   </div>
                 </div>

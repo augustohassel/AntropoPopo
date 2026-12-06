@@ -3,7 +3,6 @@ import {
   buildEvolutionData,
   calculateDaysBetween,
   calculateDelta,
-  calculateEvolutionComparison,
   calculateFinalValue,
   calculateRelativeDiffPct,
   compareEvolutionPoints,
@@ -224,20 +223,21 @@ describe('Calculadora Antropométrica AntropoPopo', () => {
       expect(evoData[0].suma6).toBeGreaterThan(evoData[1].suma6!);
     });
 
-    it('calcula comparativa primera vs última consulta', () => {
+    it('calcula comparativa primera vs última consulta mediante compareEvolutionPoints', () => {
       const evoData = buildEvolutionData([m1, m2], dummyPatient);
-      const comparison = calculateEvolutionComparison(evoData);
+      const comparison = compareEvolutionPoints(evoData[0], evoData[1]);
 
       expect(comparison).toBeDefined();
-      expect(comparison!.firstDate).toBe('2026-01-10');
-      expect(comparison!.lastDate).toBe('2026-03-15');
+      expect(comparison!.fromDate).toBe('2026-01-10');
+      expect(comparison!.toDate).toBe('2026-03-15');
       // Peso bajó de 85 a 82 kg -> diff = -3.0
       expect(comparison!.peso.first).toBe(85.0);
       expect(comparison!.peso.last).toBe(82.0);
       expect(comparison!.peso.diff).toBe(-3.0);
 
-      // Con menos de 2 mediciones devuelve undefined
-      expect(calculateEvolutionComparison([evoData[0]])).toBeUndefined();
+      // Si falta alguno de los dos puntos devuelve undefined
+      expect(compareEvolutionPoints(evoData[0], undefined)).toBeUndefined();
+      expect(compareEvolutionPoints(undefined, evoData[0])).toBeUndefined();
     });
 
     it('calcula deltas seguros, formato con signo sin -0 y días entre consultas', () => {
