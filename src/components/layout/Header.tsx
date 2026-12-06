@@ -11,16 +11,28 @@ import {
   LogOut,
   Stethoscope,
   User,
+  Users,
+  PlusCircle,
+  Settings,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { NutriTab } from './BottomNav';
 
 interface HeaderProps {
   subtitle?: string;
   hideAuthControls?: boolean;
+  nutriNav?: {
+    currentTab: NutriTab;
+    onSelectTab: (tab: NutriTab) => void;
+  };
 }
 
-export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = false }) => {
+export const Header: React.FC<HeaderProps> = ({
+  subtitle,
+  hideAuthControls = false,
+  nutriNav,
+}) => {
   const { theme, toggleTheme } = useTheme();
   const {
     isFirebaseAvailable,
@@ -114,6 +126,46 @@ export const Header: React.FC<HeaderProps> = ({ subtitle, hideAuthControls = fal
             )}
           </div>
         </div>
+
+        {/* Navegación desktop integrada para el Profesional (>= 1024px) */}
+        {nutriNav && (
+          <nav
+            aria-label="Navegación principal del profesional"
+            className="hidden lg:flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800"
+          >
+            {(
+              [
+                { id: 'patients' as NutriTab, label: 'Pacientes', icon: Users },
+                { id: 'new-measurement' as NutriTab, label: 'Nueva Medición', icon: PlusCircle },
+                { id: 'settings' as NutriTab, label: 'Ajustes', icon: Settings },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const isActive = nutriNav.currentTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => nutriNav.onSelectTab(item.id)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    isActive
+                      ? item.id === 'new-measurement'
+                        ? 'bg-brand-500 text-slate-950 font-bold shadow-sm shadow-brand-500/30'
+                        : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold shadow-sm border border-slate-200 dark:border-slate-700/70'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <Icon
+                    className={`w-3.5 h-3.5 ${
+                      isActive && item.id !== 'new-measurement' ? 'text-brand-500 dark:text-brand-400' : ''
+                    }`}
+                  />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Controles de sesión y rol (estilo Split, dual Profesional/Paciente) */}

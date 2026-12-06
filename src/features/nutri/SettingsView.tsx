@@ -165,7 +165,7 @@ export const SettingsView: React.FC = () => {
             : 'text-slate-500 dark:text-slate-400';
 
   return (
-    <div className="px-4 pt-4 pb-32 sm:px-6 sm:pt-6 sm:pb-32 space-y-5 max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto animate-fade-up">
+    <div className="px-4 pt-4 pb-32 sm:px-6 sm:pt-6 lg:pb-12 space-y-5 max-w-lg md:max-w-3xl lg:max-w-5xl mx-auto animate-fade-up">
       {statusMessage && (
         <div
           className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
@@ -179,6 +179,9 @@ export const SettingsView: React.FC = () => {
         </div>
       )}
 
+      {/* Grilla 2 columnas en desktop */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        <div className="space-y-5">
       {/* Cuenta Google y Sincronización Cloud */}
       {isFirebaseAvailable && (
         <div className="glass-panel p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
@@ -261,53 +264,6 @@ export const SettingsView: React.FC = () => {
         </div>
       )}
 
-      {/* Apariencia / Tema Visual */}
-      <div className="glass-panel p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-        <div className="flex items-center gap-2">
-          <Palette className="w-5 h-5 text-brand-400" />
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Apariencia Visual</h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Elegí el esquema de colores para usar la aplicación (por defecto Modo Claro).
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 pt-1">
-          <button
-            type="button"
-            onClick={() => setTheme('light')}
-            className={`p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
-              theme === 'light'
-                ? 'border-brand-500 bg-brand-500/10 text-brand-400 font-bold'
-                : 'border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
-            }`}
-          >
-            <Sun className="w-4 h-4 text-amber-400" />
-            <div>
-              <span className="text-xs block text-slate-900 dark:text-white font-semibold">Modo Claro</span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">Principal</span>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTheme('dark')}
-            className={`p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
-              theme === 'dark'
-                ? 'border-brand-500 bg-brand-500/10 text-brand-400 font-bold'
-                : 'border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
-            }`}
-          >
-            <Moon className="w-4 h-4 text-indigo-400" />
-            <div>
-              <span className="text-xs block text-slate-900 dark:text-white font-semibold">Modo Oscuro</span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">Alto contraste</span>
-            </div>
-          </button>
-        </div>
-      </div>
-
       {/* Perfil del Profesional */}
       <div className="glass-panel p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex items-center gap-2">
@@ -382,6 +338,55 @@ export const SettingsView: React.FC = () => {
             Guardar Perfil
           </button>
         </form>
+      </div>
+        </div>
+
+        <div className="space-y-5">
+      {/* Apariencia / Tema Visual */}
+      <div className="glass-panel p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="flex items-center gap-2">
+          <Palette className="w-5 h-5 text-brand-400" />
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Apariencia Visual</h3>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Elegí el esquema de colores para usar la aplicación (por defecto Modo Claro).
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => setTheme('light')}
+            className={`p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+              theme === 'light'
+                ? 'border-brand-500 bg-brand-500/10 text-brand-400 font-bold'
+                : 'border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
+            }`}
+          >
+            <Sun className="w-4 h-4 text-amber-400" />
+            <div>
+              <span className="text-xs block text-slate-900 dark:text-white font-semibold">Modo Claro</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">Principal</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTheme('dark')}
+            className={`p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+              theme === 'dark'
+                ? 'border-brand-500 bg-brand-500/10 text-brand-400 font-bold'
+                : 'border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
+            }`}
+          >
+            <Moon className="w-4 h-4 text-indigo-400" />
+            <div>
+              <span className="text-xs block text-slate-900 dark:text-white font-semibold">Modo Oscuro</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">Alto contraste</span>
+            </div>
+          </button>
+        </div>
       </div>
 
       {/* Copias de Seguridad y Resguardo */}
@@ -466,6 +471,8 @@ export const SettingsView: React.FC = () => {
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Borrar Todos los Datos Locales</span>
         </button>
+      </div>
+        </div>
       </div>
 
       <div className="flex items-center justify-center gap-3 pt-1 text-[11px] text-slate-400 dark:text-slate-500">
