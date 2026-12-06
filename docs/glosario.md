@@ -35,6 +35,36 @@ Este documento registra la jerga funcional, entidades de negocio y conceptos ant
 - **Alcance / Propósito**: Indicador regional de seguimiento de masa muscular apendicular entre mediciones.
 - **Lo que NO es**: No descuenta el área ósea humeral (corresponde al área muscular total sin corrección ósea de género).
 
+### Índice de Masa Corporal (IMC)
+- **Definición**: Relación entre el peso corporal y el cuadrado de la estatura ($\text{kg/m}^2$).
+- **Alcance / Propósito**: Referencia general de tamaño corporal respecto a la altura dentro del resumen de consulta.
+- **Lo que NO es**: No distingue cuánto del peso corresponde a masa grasa y cuánto a masa muscular u ósea, por lo que se interpreta junto al resto de la evaluación antropométrica.
+
+### Índice de Masa Grasa (FMI — *Fat Mass Index*)
+- **Definición**: Cantidad de masa grasa estimada ajustada por el cuadrado de la estatura ($\text{kg/m}^2$).
+- **Alcance / Propósito**: Permite comparar el componente graso relativizado a la altura del paciente en el desglose de fraccionamiento bicompartimental.
+- **Lo que NO es**: No equivale al porcentaje de grasa corporal; a diferencia del porcentaje, no se ve alterado si cambia la masa muscular manteniéndose constante la masa grasa.
+
+### Índice de Masa Libre de Grasa (FFMI — *Fat-Free Mass Index*)
+- **Definición**: Cantidad de masa libre de grasa (músculo, hueso, órganos y agua corporal) ajustada por el cuadrado de la estatura ($\text{kg/m}^2$).
+- **Alcance / Propósito**: Permite evaluar y seguir el desarrollo del tejido magro en proporción a la altura del paciente a lo largo de las consultas.
+- **Lo que NO es**: No representa únicamente masa muscular esquelética aislada, ya que engloba todo el peso corporal no graso.
+
+### Suma 6 Pliegues
+- **Definición**: Sumatoria directa (en $\text{mm}$) de los seis pliegues cutáneos de referencia del protocolo ISAK Nivel 1: tríceps, subescapular, supraespinal, abdominal, muslo medial y pantorrilla.
+- **Alcance / Propósito**: Indicador directo y altamente sensible de la evolución de la adiposidad subcutánea entre consultas, sin depender de supuestos de ecuaciones predictivas de porcentaje graso.
+- **Lo que NO es**: No es un porcentaje de grasa corporal ni incluye los pliegues de bíceps y cresta ilíaca (estos últimos se emplean en otras ecuaciones como Durnin & Womersley o Withers masculino).
+
+### Índice Cintura/Cadera (ICC)
+- **Definición**: Cociente adimensional obtenido al dividir el perímetro mínimo de cintura por el perímetro máximo de cadera.
+- **Alcance / Propósito**: Describe el patrón de distribución corporal entre la zona central (tronco) y la zona periférica (cadera) para seguir cambios de proporciones entre controles.
+- **Lo que NO es**: No mide directamente el porcentaje total de grasa corporal ni sustituye una evaluación clínica integral.
+
+### Índice Ponderal (HWR — *Height-Weight Ratio*)
+- **Definición**: Relación entre la talla corporal en centímetros y la raíz cúbica del peso corporal en kilogramos ($\text{talla} / \sqrt[3]{\text{peso}}$).
+- **Alcance / Propósito**: Parámetro geométrico utilizado por el modelo de Heath-Carter para calcular el componente de **Ectomorfia** (linealidad relativa) del somatotipo.
+- **Lo que NO es**: No es equivalente al IMC; el HWR crece cuanto mayor es la esbeltez relativa respecto al peso.
+
 ### Autenticación Dual con Google (Profesional vs. Paciente)
 - **Definición**: Mecanismo de acceso mediante cuenta de Google (Identity Platform / Firebase Auth) con selección explícita de rol entre **Profesional** (nutricionista evaluador) y **Paciente** (persona evaluada). Sin sesión iniciada o sin variables de configuración cloud, la aplicación continúa operando en modo **Profesional Local-First** sobre `IndexedDB`.
 - **Alcance / Propósito**: Permite que el profesional sincronice sus pacientes y mediciones entre dispositivos en su espacio privado en la nube (`/users/{uid}/...`) con soporte offline, y que el paciente acceda a su historial completo actualizado iniciando sesión con el mismo correo de Google que su nutricionista registró en su ficha. Un mismo correo electrónico puede alternar entre ambos roles sin mezclar sus datos locales con las proyecciones de lectura.
