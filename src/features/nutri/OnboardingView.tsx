@@ -230,6 +230,16 @@ export const OnboardingView: React.FC = () => {
           />
         </div>
       </div>
+
+      <div className="flex items-center justify-center gap-3 text-[11px] text-slate-500">
+        <a href="/privacidad.html" className="hover:text-brand-400 underline-offset-2 hover:underline">
+          Política de Privacidad
+        </a>
+        <span>·</span>
+        <a href="/terminos.html" className="hover:text-brand-400 underline-offset-2 hover:underline">
+          Términos y Condiciones
+        </a>
+      </div>
     </div>
   );
 };
