@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LineChart,
   Line,
@@ -28,6 +28,48 @@ export interface EvolutionReportProps {
   showHelp?: boolean;
 }
 
+interface EvolutionChartCardProps {
+  title: string;
+  hasData: boolean;
+  emptyText: string;
+  heightClass?: string;
+  colSpanClass?: string;
+  helpAriaLabel: string;
+  onHelpClick?: () => void;
+  children: React.ReactNode;
+}
+
+const EvolutionChartCard: React.FC<EvolutionChartCardProps> = ({
+  title,
+  hasData,
+  emptyText,
+  heightClass = 'h-52',
+  colSpanClass = '',
+  helpAriaLabel,
+  onHelpClick,
+  children,
+}) => (
+  <div
+    className={`glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 ${colSpanClass}`}
+  >
+    <div className="flex items-center justify-between gap-2">
+      <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+        {title}
+      </h3>
+      {onHelpClick && (
+        <IndicatorHelpButton ariaLabel={helpAriaLabel} onClick={onHelpClick} />
+      )}
+    </div>
+    {hasData ? (
+      <div className={`${heightClass} w-full`}>{children}</div>
+    ) : (
+      <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">
+        {emptyText}
+      </p>
+    )}
+  </div>
+);
+
 export const EvolutionReport: React.FC<EvolutionReportProps> = ({
   measurements,
   patient,
@@ -52,24 +94,24 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
 
   const [fromId, setFromId] = useState<string>(firstId);
   const [toId, setToId] = useState<string>(lastId);
+  const prevPatientIdRef = useRef<string>(patient.id);
 
-  // Reiniciar selectores cuando cambia el paciente o la serie de mediciones queda desactualizada
+  // Reinicia selección si cambia de paciente; si solo se actualizan mediciones, preserva la selección válida
   useEffect(() => {
-    const hasFrom = evolutionData.some((p) => p.id === fromId);
-    const hasTo = evolutionData.some((p) => p.id === toId);
-    if (!hasFrom) {
+    if (prevPatientIdRef.current !== patient.id) {
+      prevPatientIdRef.current = patient.id;
       setFromId(firstId);
-    }
-    if (!hasTo) {
       setToId(lastId);
+      return;
     }
-  }, [evolutionData, firstId, lastId, fromId, toId, patient.id]);
 
-  // Reset limpio al cambiar explícitamente de paciente
-  useEffect(() => {
-    setFromId(firstId);
-    setToId(lastId);
-  }, [patient.id, firstId, lastId]);
+    setFromId((prev) =>
+      evolutionData.some((p) => p.id === prev) ? prev : firstId
+    );
+    setToId((prev) =>
+      evolutionData.some((p) => p.id === prev) ? prev : lastId
+    );
+  }, [patient.id, evolutionData, firstId, lastId]);
 
   const effectiveFromPoint =
     evolutionData.find((p) => p.id === fromId) ?? evolutionData[0];
@@ -121,54 +163,14 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
 
   const comparisonRows = comparison
     ? [
-        {
-          label: 'Peso Corporal',
-          unit: 'kg',
-          metric: comparison.peso,
-          decimals: 1,
-        },
-        {
-          label: '% Grasa Corporal',
-          unit: '%',
-          metric: comparison.grasaPct,
-          decimals: 1,
-        },
-        {
-          label: 'Masa Grasa',
-          unit: 'kg',
-          metric: comparison.grasaKg,
-          decimals: 1,
-        },
-        {
-          label: 'Masa Magra',
-          unit: 'kg',
-          metric: comparison.magraKg,
-          decimals: 1,
-        },
-        {
-          label: 'Suma 6 Pliegues',
-          unit: 'mm',
-          metric: comparison.suma6,
-          decimals: 1,
-        },
-        {
-          label: 'Suma 8 Pliegues',
-          unit: 'mm',
-          metric: comparison.suma8,
-          decimals: 1,
-        },
-        {
-          label: 'Cintura (mínima)',
-          unit: 'cm',
-          metric: comparison.cintura,
-          decimals: 1,
-        },
-        {
-          label: 'Brazo Corregido',
-          unit: 'cm',
-          metric: comparison.brazoCorregido,
-          decimals: 1,
-        },
+        { label: 'Peso Corporal', unit: 'kg', metric: comparison.peso, decimals: 1 },
+        { label: '% Grasa Corporal', unit: '%', metric: comparison.grasaPct, decimals: 1 },
+        { label: 'Masa Grasa', unit: 'kg', metric: comparison.grasaKg, decimals: 1 },
+        { label: 'Masa Magra', unit: 'kg', metric: comparison.magraKg, decimals: 1 },
+        { label: 'Suma 6 Pliegues', unit: 'mm', metric: comparison.suma6, decimals: 1 },
+        { label: 'Suma 8 Pliegues', unit: 'mm', metric: comparison.suma8, decimals: 1 },
+        { label: 'Cintura (mínima)', unit: 'cm', metric: comparison.cintura, decimals: 1 },
+        { label: 'Brazo Corregido', unit: 'cm', metric: comparison.brazoCorregido, decimals: 1 },
         {
           label: 'Pantorrilla Corregida',
           unit: 'cm',
@@ -182,6 +184,16 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
     if (val === undefined) return '—';
     return unit === '%' ? `${val}%` : `${val} ${unit}`;
   };
+
+  const formatDaysBadge = (days?: number) => {
+    if (days === undefined) return null;
+    if (days === 0) return 'Mismo día';
+    if (days === 1) return '1 día';
+    return `${days} días`;
+  };
+
+  const helpTrigger = (key: IndicatorHelpKey, isMissing: boolean) =>
+    showHelp ? () => setActiveHelp({ key, isMissing }) : undefined;
 
   return (
     <>
@@ -239,9 +251,7 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
                   </h4>
                   {comparison.daysBetween !== undefined && (
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80">
-                      {comparison.daysBetween === 0
-                        ? 'Mismo día'
-                        : `${comparison.daysBetween} días`}
+                      {formatDaysBadge(comparison.daysBetween)}
                     </span>
                   )}
                 </div>
@@ -372,259 +382,166 @@ export const EvolutionReport: React.FC<EvolutionReportProps> = ({
 
           {/* Grilla responsive de curvas evolutivas */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* 1. Peso Corporal */}
-            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  Evolución del Peso Corporal (kg)
-                </h3>
-                {showHelp && (
-                  <IndicatorHelpButton
-                    ariaLabel="Ayuda sobre la evolución del peso corporal"
-                    onClick={() =>
-                      setActiveHelp({
-                        key: 'evolutionWeight',
-                        isMissing: !hasWeightData,
-                      })
-                    }
+            <EvolutionChartCard
+              title="Evolución del Peso Corporal (kg)"
+              hasData={hasWeightData}
+              emptyText="Se requieren al menos dos consultas con peso corporal registrado."
+              helpAriaLabel="Ayuda sobre la evolución del peso corporal"
+              onHelpClick={helpTrigger('evolutionWeight', !hasWeightData)}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={evolutionData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                  <XAxis dataKey="dateLabel" stroke={axisStroke} fontSize={10} />
+                  <YAxis domain={['auto', 'auto']} stroke={axisStroke} fontSize={10} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Line
+                    type="monotone"
+                    dataKey="peso"
+                    name="Peso (kg)"
+                    stroke="#06c4ae"
+                    strokeWidth={2.5}
+                    connectNulls
+                    dot={{ r: 4, fill: '#06c4ae' }}
                   />
-                )}
-              </div>
-              {hasWeightData ? (
-                <div className="h-52 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={evolutionData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
-                      <XAxis dataKey="dateLabel" stroke={axisStroke} fontSize={10} />
-                      <YAxis domain={['auto', 'auto']} stroke={axisStroke} fontSize={10} />
-                      <Tooltip contentStyle={tooltipStyle} />
-                      <Line
-                        type="monotone"
-                        dataKey="peso"
-                        name="Peso (kg)"
-                        stroke="#06c4ae"
-                        strokeWidth={2.5}
-                        connectNulls
-                        dot={{ r: 4, fill: '#06c4ae' }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">
-                  Se requieren al menos dos consultas con peso corporal registrado.
-                </p>
-              )}
-            </div>
+                </LineChart>
+              </ResponsiveContainer>
+            </EvolutionChartCard>
 
-            {/* 2. Masa Grasa vs. Masa Magra (kg) */}
-            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  Masa Grasa vs. Masa Magra (kg)
-                </h3>
-                {showHelp && (
-                  <IndicatorHelpButton
-                    ariaLabel="Ayuda sobre la evolución de masa grasa vs. masa magra"
-                    onClick={() =>
-                      setActiveHelp({
-                        key: 'evolutionFatVsLean',
-                        isMissing: !hasCompositionKgData,
-                      })
-                    }
+            <EvolutionChartCard
+              title="Masa Grasa vs. Masa Magra (kg)"
+              hasData={hasCompositionKgData}
+              emptyText="Se requieren al menos dos consultas con composición corporal estimada."
+              helpAriaLabel="Ayuda sobre la evolución de masa grasa vs. masa magra"
+              onHelpClick={helpTrigger('evolutionFatVsLean', !hasCompositionKgData)}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={evolutionData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                  <XAxis dataKey="dateLabel" stroke={axisStroke} fontSize={10} />
+                  <YAxis domain={['auto', 'auto']} stroke={axisStroke} fontSize={10} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend wrapperStyle={{ fontSize: '11px' }} />
+                  <Line
+                    type="monotone"
+                    dataKey="magraKg"
+                    name="Masa Magra (kg)"
+                    stroke="#06c4ae"
+                    strokeWidth={2.5}
+                    connectNulls
+                    dot={{ r: 3.5, fill: '#06c4ae' }}
                   />
-                )}
-              </div>
-              {hasCompositionKgData ? (
-                <div className="h-52 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={evolutionData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
-                      <XAxis dataKey="dateLabel" stroke={axisStroke} fontSize={10} />
-                      <YAxis domain={['auto', 'auto']} stroke={axisStroke} fontSize={10} />
-                      <Tooltip contentStyle={tooltipStyle} />
-                      <Legend wrapperStyle={{ fontSize: '11px' }} />
-                      <Line
-                        type="monotone"
-                        dataKey="magraKg"
-                        name="Masa Magra (kg)"
-                        stroke="#06c4ae"
-                        strokeWidth={2.5}
-                        connectNulls
-                        dot={{ r: 3.5, fill: '#06c4ae' }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="grasaKg"
-                        name="Masa Grasa (kg)"
-                        stroke="#f43f5e"
-                        strokeWidth={2.5}
-                        connectNulls
-                        dot={{ r: 3.5, fill: '#f43f5e' }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">
-                  Se requieren al menos dos consultas con composición corporal estimada.
-                </p>
-              )}
-            </div>
+                  <Line
+                    type="monotone"
+                    dataKey="grasaKg"
+                    name="Masa Grasa (kg)"
+                    stroke="#f43f5e"
+                    strokeWidth={2.5}
+                    connectNulls
+                    dot={{ r: 3.5, fill: '#f43f5e' }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </EvolutionChartCard>
 
-            {/* 3. % Graso */}
-            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  Evolución del % Graso
-                </h3>
-                {showHelp && (
-                  <IndicatorHelpButton
-                    ariaLabel="Ayuda sobre la evolución del porcentaje graso"
-                    onClick={() =>
-                      setActiveHelp({
-                        key: 'evolutionFatPct',
-                        isMissing: !hasFatPctData,
-                      })
-                    }
+            <EvolutionChartCard
+              title="Evolución del % Graso"
+              hasData={hasFatPctData}
+              emptyText="Se requieren al menos dos consultas con porcentaje graso calculado."
+              helpAriaLabel="Ayuda sobre la evolución del porcentaje graso"
+              onHelpClick={helpTrigger('evolutionFatPct', !hasFatPctData)}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={evolutionData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                  <XAxis dataKey="dateLabel" stroke={axisStroke} fontSize={10} />
+                  <YAxis domain={['auto', 'auto']} stroke={axisStroke} fontSize={10} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Line
+                    type="monotone"
+                    dataKey="grasaPct"
+                    name="% Grasa"
+                    stroke="#f43f5e"
+                    strokeWidth={2.5}
+                    connectNulls
+                    dot={{ r: 4, fill: '#f43f5e' }}
                   />
-                )}
-              </div>
-              {hasFatPctData ? (
-                <div className="h-52 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={evolutionData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
-                      <XAxis dataKey="dateLabel" stroke={axisStroke} fontSize={10} />
-                      <YAxis domain={['auto', 'auto']} stroke={axisStroke} fontSize={10} />
-                      <Tooltip contentStyle={tooltipStyle} />
-                      <Line
-                        type="monotone"
-                        dataKey="grasaPct"
-                        name="% Grasa"
-                        stroke="#f43f5e"
-                        strokeWidth={2.5}
-                        connectNulls
-                        dot={{ r: 4, fill: '#f43f5e' }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">
-                  Se requieren al menos dos consultas con porcentaje graso calculado.
-                </p>
-              )}
-            </div>
+                </LineChart>
+              </ResponsiveContainer>
+            </EvolutionChartCard>
 
-            {/* 4. Suma 6 Pliegues */}
-            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  Evolución Suma 6 Pliegues (mm)
-                </h3>
-                {showHelp && (
-                  <IndicatorHelpButton
-                    ariaLabel="Ayuda sobre la evolución de la suma de 6 pliegues"
-                    onClick={() =>
-                      setActiveHelp({
-                        key: 'evolutionSum6',
-                        isMissing: !hasSum6Data,
-                      })
-                    }
+            <EvolutionChartCard
+              title="Evolución Suma 6 Pliegues (mm)"
+              hasData={hasSum6Data}
+              emptyText="Se requieren al menos dos consultas con los 6 pliegues completos."
+              helpAriaLabel="Ayuda sobre la evolución de la suma de 6 pliegues"
+              onHelpClick={helpTrigger('evolutionSum6', !hasSum6Data)}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={evolutionData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                  <XAxis dataKey="dateLabel" stroke={axisStroke} fontSize={10} />
+                  <YAxis domain={['auto', 'auto']} stroke={axisStroke} fontSize={10} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Line
+                    type="monotone"
+                    dataKey="suma6"
+                    name="Suma 6 (mm)"
+                    stroke="#a855f7"
+                    strokeWidth={2.5}
+                    connectNulls
+                    dot={{ r: 4, fill: '#a855f7' }}
                   />
-                )}
-              </div>
-              {hasSum6Data ? (
-                <div className="h-52 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={evolutionData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
-                      <XAxis dataKey="dateLabel" stroke={axisStroke} fontSize={10} />
-                      <YAxis domain={['auto', 'auto']} stroke={axisStroke} fontSize={10} />
-                      <Tooltip contentStyle={tooltipStyle} />
-                      <Line
-                        type="monotone"
-                        dataKey="suma6"
-                        name="Suma 6 (mm)"
-                        stroke="#a855f7"
-                        strokeWidth={2.5}
-                        connectNulls
-                        dot={{ r: 4, fill: '#a855f7' }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">
-                  Se requieren al menos dos consultas con los 6 pliegues completos.
-                </p>
-              )}
-            </div>
+                </LineChart>
+              </ResponsiveContainer>
+            </EvolutionChartCard>
 
-            {/* 5. Perímetros Clave (cm) */}
-            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 lg:col-span-2">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  Evolución de Perímetros Clave (cm)
-                </h3>
-                {showHelp && (
-                  <IndicatorHelpButton
-                    ariaLabel="Ayuda sobre la evolución de perímetros clave"
-                    onClick={() =>
-                      setActiveHelp({
-                        key: 'evolutionGirths',
-                        isMissing: !hasGirthsData,
-                      })
-                    }
+            <EvolutionChartCard
+              title="Evolución de Perímetros Clave (cm)"
+              hasData={hasGirthsData}
+              emptyText="Se requieren al menos dos consultas con cintura o perímetros corregidos disponibles."
+              heightClass="h-56"
+              colSpanClass="lg:col-span-2"
+              helpAriaLabel="Ayuda sobre la evolución de perímetros clave"
+              onHelpClick={helpTrigger('evolutionGirths', !hasGirthsData)}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={evolutionData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                  <XAxis dataKey="dateLabel" stroke={axisStroke} fontSize={10} />
+                  <YAxis domain={['auto', 'auto']} stroke={axisStroke} fontSize={10} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend wrapperStyle={{ fontSize: '11px' }} />
+                  <Line
+                    type="monotone"
+                    dataKey="cintura"
+                    name="Cintura (cm)"
+                    stroke="#f59e0b"
+                    strokeWidth={2.2}
+                    connectNulls
+                    dot={{ r: 3.5, fill: '#f59e0b' }}
                   />
-                )}
-              </div>
-              {hasGirthsData ? (
-                <div className="h-56 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={evolutionData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
-                      <XAxis dataKey="dateLabel" stroke={axisStroke} fontSize={10} />
-                      <YAxis domain={['auto', 'auto']} stroke={axisStroke} fontSize={10} />
-                      <Tooltip contentStyle={tooltipStyle} />
-                      <Legend wrapperStyle={{ fontSize: '11px' }} />
-                      <Line
-                        type="monotone"
-                        dataKey="cintura"
-                        name="Cintura (cm)"
-                        stroke="#f59e0b"
-                        strokeWidth={2.2}
-                        connectNulls
-                        dot={{ r: 3.5, fill: '#f59e0b' }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="brazoCorregido"
-                        name="Brazo corr. (cm)"
-                        stroke="#38bdf8"
-                        strokeWidth={2.2}
-                        connectNulls
-                        dot={{ r: 3.5, fill: '#38bdf8' }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="pantorrillaCorregida"
-                        name="Pantorrilla corr. (cm)"
-                        stroke="#10b981"
-                        strokeWidth={2.2}
-                        connectNulls
-                        dot={{ r: 3.5, fill: '#10b981' }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
-                  Se requieren al menos dos consultas con cintura o perímetros corregidos disponibles.
-                </p>
-              )}
-            </div>
+                  <Line
+                    type="monotone"
+                    dataKey="brazoCorregido"
+                    name="Brazo corr. (cm)"
+                    stroke="#38bdf8"
+                    strokeWidth={2.2}
+                    connectNulls
+                    dot={{ r: 3.5, fill: '#38bdf8' }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="pantorrillaCorregida"
+                    name="Pantorrilla corr. (cm)"
+                    stroke="#10b981"
+                    strokeWidth={2.2}
+                    connectNulls
+                    dot={{ r: 3.5, fill: '#10b981' }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </EvolutionChartCard>
           </div>
         </div>
       )}

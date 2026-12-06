@@ -249,7 +249,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
           </div>
 
           {/* Columna Derecha (6/12 en desktop): Somatocarta + Interpretación + Tabla ISAK agrupada + Notas */}
-          <div className="lg:col-span-6 space-y-4">
+          <div className="lg:col-span-6 flex flex-col gap-4">
             {/* Bloque Somatocarta e Interpretación */}
             <div
               className={`space-y-4 ${

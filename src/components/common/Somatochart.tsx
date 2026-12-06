@@ -93,7 +93,7 @@ export const Somatochart: React.FC<SomatochartProps> = ({
     <div
       className={`w-full ${
         showTrajectoryLegend && legendLayout === 'responsive'
-          ? 'grid grid-cols-1 md:grid-cols-[minmax(0,320px)_1fr] gap-4 items-center'
+          ? 'grid grid-cols-1 md:grid-cols-[minmax(0,260px)_1fr] lg:grid-cols-1 xl:grid-cols-[minmax(0,235px)_1fr] gap-4 items-center'
           : 'flex flex-col items-center gap-3'
       }`}
     >
@@ -479,7 +479,7 @@ export const Somatochart: React.FC<SomatochartProps> = ({
                           {pt.dateLabel}
                         </span>
                         {pt.isCurrent && (
-                          <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-brand-500/20 text-brand-700 dark:text-brand-300 shrink-0">
+                          <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-700 dark:text-brand-300 shrink-0">
                             Actual
                           </span>
                         )}

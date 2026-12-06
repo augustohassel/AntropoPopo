@@ -146,7 +146,7 @@ export const SkinfoldProfileCard: React.FC<SkinfoldProfileCardProps> = ({
                         {row.label}
                       </span>
                       <span
-                        className={`text-[9px] px-1.5 py-0.2 rounded font-semibold shrink-0 ${
+                        className={`text-[9px] px-1.5 py-0.5 rounded font-semibold shrink-0 ${
                           isTrunk
                             ? 'bg-purple-500/10 text-purple-600 dark:text-purple-300'
                             : 'bg-sky-500/10 text-sky-600 dark:text-sky-300'

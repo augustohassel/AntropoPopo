@@ -243,6 +243,28 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
     return calculateFinalValue(arr) !== undefined;
   }).length;
 
+  const activeVariableStates = activeVariables.map((v, idx) => {
+    const varTakes = takes[v.key] ?? [];
+    const passVal = varTakes[currentPass - 1];
+    const hasPassVal =
+      typeof passVal === 'number' && !isNaN(passVal) && passVal > 0;
+    const requiresThird = needsThirdTake(varTakes, v.tolerance);
+    const hasThird =
+      typeof varTakes[2] === 'number' &&
+      !isNaN(varTakes[2]) &&
+      varTakes[2] > 0;
+    const vFinal = calculateFinalValue(varTakes);
+    return {
+      v,
+      idx,
+      hasPassVal,
+      requiresThird,
+      hasThird,
+      vFinal,
+      isCurrent: idx === safeIndex,
+    };
+  });
+
   return (
     <div className="px-4 pt-4 pb-32 sm:px-6 sm:pt-6 lg:pb-12 space-y-4 max-w-lg lg:max-w-5xl mx-auto animate-fade-up">
       {/* Encabezado con datos del paciente */}
@@ -625,19 +647,8 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
               : `${currentPass === 1 ? '1ra' : '2da'} Pasada`}
           </span>
           <div className="flex items-center gap-1.5 overflow-x-auto pb-2 pt-1 scrollbar-none">
-            {activeVariables.map((v, idx) => {
-              const varTakes = takes[v.key] ?? [];
-              const passVal = varTakes[currentPass - 1];
-              const hasPassVal =
-                typeof passVal === 'number' && !isNaN(passVal) && passVal > 0;
-              const requiresThird = needsThirdTake(varTakes, v.tolerance);
-              const hasThird =
-                typeof varTakes[2] === 'number' &&
-                !isNaN(varTakes[2]) &&
-                varTakes[2] > 0;
-              const isCurrent = idx === safeIndex;
-
-              return (
+            {activeVariableStates.map(
+              ({ v, idx, hasPassVal, requiresThird, hasThird, isCurrent }) => (
                 <button
                   key={v.key}
                   type="button"
@@ -656,8 +667,8 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
                 >
                   {idx + 1}. {v.label.split(' ')[0]}
                 </button>
-              );
-            })}
+              )
+            )}
           </div>
         </div>
       )}
@@ -814,20 +825,16 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
               </p>
             ) : (
               <div className="space-y-1 max-h-[60vh] overflow-y-auto pr-1">
-                {activeVariables.map((v, idx) => {
-                  const varTakes = takes[v.key] ?? [];
-                  const passVal = varTakes[currentPass - 1];
-                  const hasPassVal =
-                    typeof passVal === 'number' && !isNaN(passVal) && passVal > 0;
-                  const requiresThird = needsThirdTake(varTakes, v.tolerance);
-                  const hasThird =
-                    typeof varTakes[2] === 'number' &&
-                    !isNaN(varTakes[2]) &&
-                    varTakes[2] > 0;
-                  const vFinal = calculateFinalValue(varTakes);
-                  const isCurrent = idx === safeIndex;
-
-                  return (
+                {activeVariableStates.map(
+                  ({
+                    v,
+                    idx,
+                    hasPassVal,
+                    requiresThird,
+                    hasThird,
+                    vFinal,
+                    isCurrent,
+                  }) => (
                     <button
                       key={v.key}
                       type="button"
@@ -877,8 +884,8 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
                         )}
                       </div>
                     </button>
-                  );
-                })}
+                  )
+                )}
               </div>
             )}
 

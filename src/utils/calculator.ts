@@ -593,7 +593,7 @@ export function calculateDaysBetween(
   const startMs = parseUtcDate(earlierDateStr);
   const endMs = parseUtcDate(laterDateStr);
   if (startMs === undefined || endMs === undefined) return undefined;
-  return Math.max(0, Math.round((endMs - startMs) / (1000 * 60 * 60 * 24)));
+  return Math.abs(Math.round((endMs - startMs) / (1000 * 60 * 60 * 24)));
 }
 
 /**

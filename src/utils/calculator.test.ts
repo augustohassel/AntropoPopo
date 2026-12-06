@@ -252,6 +252,8 @@ describe('Calculadora Antropométrica AntropoPopo', () => {
       expect(formatSignedDelta(undefined, 'kg')).toBeUndefined();
 
       expect(calculateDaysBetween('2026-01-10', '2026-03-15')).toBe(64);
+      expect(calculateDaysBetween('2026-03-15', '2026-01-10')).toBe(64);
+      expect(calculateDaysBetween('2026-03-14', '2026-03-15')).toBe(1);
       expect(calculateDaysBetween('2026-03-15', '2026-03-15')).toBe(0);
       expect(calculateDaysBetween('invalida', '2026-03-15')).toBeUndefined();
     });

@@ -45,6 +45,51 @@ const DeltaPill: React.FC<{ text?: string; compact?: boolean }> = ({
   );
 };
 
+interface CompactMetricCardProps {
+  label: string;
+  value: string;
+  delta?: string;
+  helpAriaLabel: string;
+  onHelpClick?: () => void;
+  className?: string;
+}
+
+const CompactMetricCard: React.FC<CompactMetricCardProps> = ({
+  label,
+  value,
+  delta,
+  helpAriaLabel,
+  onHelpClick,
+  className = '',
+}) => (
+  <div
+    className={`glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5 min-w-0 ${className}`}
+  >
+    <div className="flex items-start justify-between gap-1">
+      <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">
+        {label}
+      </span>
+      {onHelpClick && (
+        <IndicatorHelpButton ariaLabel={helpAriaLabel} onClick={onHelpClick} />
+      )}
+    </div>
+    <div className="space-y-1">
+      <span className="font-mono font-bold text-slate-900 dark:text-white text-sm block">
+        {value}
+      </span>
+      <DeltaPill text={delta} compact />
+    </div>
+  </div>
+);
+
+const formatDelta = (
+  current?: number,
+  previous?: number,
+  unit: string = '',
+  decimals: number = 1
+): string | undefined =>
+  formatSignedDelta(calculateDelta(current, previous, decimals), unit, decimals);
+
 export const MeasurementSummaryCards: React.FC<MeasurementSummaryCardsProps> = ({
   results,
   previousResults,
@@ -59,77 +104,51 @@ export const MeasurementSummaryCards: React.FC<MeasurementSummaryCardsProps> = (
     ? calculateDaysBetween(previousDate, currentDate)
     : undefined;
 
-  const weightDelta = formatSignedDelta(
-    calculateDelta(results.weight, previousResults?.weight, 1),
-    'kg',
-    1
+  const weightDelta = formatDelta(results.weight, previousResults?.weight, 'kg');
+  const bmiDelta = formatDelta(results.bmi, previousResults?.bmi);
+  const fatPctDelta = formatDelta(
+    results.primaryFat?.fatPct,
+    previousResults?.primaryFat?.fatPct,
+    '%'
   );
-  const bmiDelta = formatSignedDelta(
-    calculateDelta(results.bmi, previousResults?.bmi, 1),
-    '',
-    1
+  const fatKgDelta = formatDelta(
+    results.primaryFat?.fatKg,
+    previousResults?.primaryFat?.fatKg,
+    'kg'
   );
-  const fatPctDelta = formatSignedDelta(
-    calculateDelta(
-      results.primaryFat?.fatPct,
-      previousResults?.primaryFat?.fatPct,
-      1
-    ),
-    '%',
-    1
+  const leanKgDelta = formatDelta(
+    results.primaryFat?.leanKg,
+    previousResults?.primaryFat?.leanKg,
+    'kg'
   );
-  const fatKgDelta = formatSignedDelta(
-    calculateDelta(
-      results.primaryFat?.fatKg,
-      previousResults?.primaryFat?.fatKg,
-      1
-    ),
-    'kg',
-    1
-  );
-  const leanKgDelta = formatSignedDelta(
-    calculateDelta(
-      results.primaryFat?.leanKg,
-      previousResults?.primaryFat?.leanKg,
-      1
-    ),
-    'kg',
-    1
-  );
-  const sum6Delta = formatSignedDelta(
-    calculateDelta(results.sum6, previousResults?.sum6, 1),
-    'mm',
-    1
-  );
-  const sum8Delta = formatSignedDelta(
-    calculateDelta(results.sum8, previousResults?.sum8, 1),
-    'mm',
-    1
-  );
-  const whrDelta = formatSignedDelta(
-    calculateDelta(results.waistHipRatio, previousResults?.waistHipRatio, 2),
+  const sum6Delta = formatDelta(results.sum6, previousResults?.sum6, 'mm');
+  const sum8Delta = formatDelta(results.sum8, previousResults?.sum8, 'mm');
+  const whrDelta = formatDelta(
+    results.waistHipRatio,
+    previousResults?.waistHipRatio,
     '',
     2
   );
-  const whtrDelta = formatSignedDelta(
-    calculateDelta(results.waistHeightRatio, previousResults?.waistHeightRatio, 2),
+  const whtrDelta = formatDelta(
+    results.waistHeightRatio,
+    previousResults?.waistHeightRatio,
     '',
     2
   );
-  const ambDelta = formatSignedDelta(
-    calculateDelta(results.armMuscleArea, previousResults?.armMuscleArea, 1),
-    'cm²',
-    1
+  const ambDelta = formatDelta(
+    results.armMuscleArea,
+    previousResults?.armMuscleArea,
+    'cm²'
   );
-  const corrArmDelta = formatSignedDelta(
-    calculateDelta(results.correctedArm, previousResults?.correctedArm, 1),
-    'cm',
-    1
+  const corrArmDelta = formatDelta(
+    results.correctedArm,
+    previousResults?.correctedArm,
+    'cm'
   );
-  const corrCalfDelta = formatSignedDelta(
-    calculateDelta(results.correctedCalf, previousResults?.correctedCalf, 1),
-    'cm',
-    1
+  const corrCalfDelta = formatDelta(
+    results.correctedCalf,
+    previousResults?.correctedCalf,
+    'cm'
   );
 
   const highlightChips = [
@@ -139,20 +158,23 @@ export const MeasurementSummaryCards: React.FC<MeasurementSummaryCardsProps> = (
     sum6Delta ? { label: 'Suma 6', value: sum6Delta } : null,
   ].filter((chip): chip is { label: string; value: string } => chip !== null);
 
-  const formatDaysLabel = (days?: number): string | null => {
-    if (days === undefined) return null;
-    if (days === 0) return 'mismo día';
-    if (days === 1) return '1 día después';
-    return `${days} días después`;
-  };
-
-  const daysLabel = formatDaysLabel(daysSincePrevious);
+  const daysLabel =
+    daysSincePrevious === undefined
+      ? null
+      : daysSincePrevious === 0
+      ? 'mismo día'
+      : daysSincePrevious === 1
+      ? '1 día después'
+      : `${daysSincePrevious} días después`;
 
   const triggerHelp = (trigger: IndicatorHelpTrigger) => {
     if (showHelp && onOpenHelp) {
       onOpenHelp(trigger);
     }
   };
+
+  const helpHandler = (key: IndicatorHelpKey, isMissing: boolean) =>
+    showHelp ? () => triggerHelp({ key, isMissing }) : undefined;
 
   return (
     <div className="space-y-4">
@@ -161,7 +183,9 @@ export const MeasurementSummaryCards: React.FC<MeasurementSummaryCardsProps> = (
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
             <Sparkles className="w-3.5 h-3.5 text-brand-400 shrink-0" aria-hidden="true" />
-            {controlIndex !== undefined && totalControls !== undefined && controlIndex >= 0 ? (
+            {controlIndex !== undefined &&
+            totalControls !== undefined &&
+            controlIndex >= 0 ? (
               <span>
                 Control #{controlIndex + 1} de {totalControls}
               </span>
@@ -193,7 +217,9 @@ export const MeasurementSummaryCards: React.FC<MeasurementSummaryCardsProps> = (
                   key={chip.label}
                   className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 text-slate-700 dark:text-slate-200"
                 >
-                  <span className="text-slate-500 dark:text-slate-400">{chip.label}:</span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {chip.label}:
+                  </span>
                   <span className="font-mono font-semibold">{chip.value}</span>
                 </span>
               ))}
@@ -235,7 +261,9 @@ export const MeasurementSummaryCards: React.FC<MeasurementSummaryCardsProps> = (
               <span className="text-2xl sm:text-3xl font-extrabold font-mono text-slate-900 dark:text-white">
                 {results.weight ?? '—'}
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-bold">kg</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-bold">
+                kg
+              </span>
             </div>
             <DeltaPill text={weightDelta} compact />
           </div>
@@ -256,7 +284,9 @@ export const MeasurementSummaryCards: React.FC<MeasurementSummaryCardsProps> = (
               <IndicatorHelpButton
                 ariaLabel="Ayuda sobre porcentaje de grasa corporal y método"
                 onClick={() => {
-                  const methodDesc = getFatMethodDescription(results.primaryFat?.method);
+                  const methodDesc = getFatMethodDescription(
+                    results.primaryFat?.method
+                  );
                   triggerHelp({
                     key: 'bodyFat',
                     isMissing: !results.primaryFat,
@@ -388,177 +418,86 @@ export const MeasurementSummaryCards: React.FC<MeasurementSummaryCardsProps> = (
 
       {/* Adiposidad y Proporciones Corporales (4 tarjetas) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5 min-w-0">
-          <div className="flex items-start justify-between gap-1">
-            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">
-              Suma 6 Pliegues
-            </span>
-            {showHelp && (
-              <IndicatorHelpButton
-                ariaLabel="Ayuda sobre Suma 6 Pliegues"
-                onClick={() =>
-                  triggerHelp({ key: 'sum6', isMissing: results.sum6 === undefined })
-                }
-              />
-            )}
-          </div>
-          <div className="space-y-1">
-            <span className="font-mono font-bold text-slate-900 dark:text-white text-sm block">
-              {results.sum6 !== undefined ? `${results.sum6} mm` : '—'}
-            </span>
-            <DeltaPill text={sum6Delta} compact />
-          </div>
-        </div>
-
-        <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5 min-w-0">
-          <div className="flex items-start justify-between gap-1">
-            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">
-              Suma 8 Pliegues
-            </span>
-            {showHelp && (
-              <IndicatorHelpButton
-                ariaLabel="Ayuda sobre Suma 8 Pliegues"
-                onClick={() =>
-                  triggerHelp({ key: 'sum8', isMissing: results.sum8 === undefined })
-                }
-              />
-            )}
-          </div>
-          <div className="space-y-1">
-            <span className="font-mono font-bold text-slate-900 dark:text-white text-sm block">
-              {results.sum8 !== undefined ? `${results.sum8} mm` : '—'}
-            </span>
-            <DeltaPill text={sum8Delta} compact />
-          </div>
-        </div>
-
-        <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5 min-w-0">
-          <div className="flex items-start justify-between gap-1">
-            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">
-              Índice Cint/Cad
-            </span>
-            {showHelp && (
-              <IndicatorHelpButton
-                ariaLabel="Ayuda sobre Índice Cintura/Cadera"
-                onClick={() =>
-                  triggerHelp({
-                    key: 'waistHipRatio',
-                    isMissing: results.waistHipRatio === undefined,
-                  })
-                }
-              />
-            )}
-          </div>
-          <div className="space-y-1">
-            <span className="font-mono font-bold text-slate-900 dark:text-white text-sm block">
-              {results.waistHipRatio ?? '—'}
-            </span>
-            <DeltaPill text={whrDelta} compact />
-          </div>
-        </div>
-
-        <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5 min-w-0">
-          <div className="flex items-start justify-between gap-1">
-            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">
-              Cint/Estatura (ICE)
-            </span>
-            {showHelp && (
-              <IndicatorHelpButton
-                ariaLabel="Ayuda sobre Índice Cintura/Estatura (ICE)"
-                onClick={() =>
-                  triggerHelp({
-                    key: 'waistHeightRatio',
-                    isMissing: results.waistHeightRatio === undefined,
-                  })
-                }
-              />
-            )}
-          </div>
-          <div className="space-y-1">
-            <span className="font-mono font-bold text-slate-900 dark:text-white text-sm block">
-              {results.waistHeightRatio ?? '—'}
-            </span>
-            <DeltaPill text={whtrDelta} compact />
-          </div>
-        </div>
+        <CompactMetricCard
+          label="Suma 6 Pliegues"
+          value={results.sum6 !== undefined ? `${results.sum6} mm` : '—'}
+          delta={sum6Delta}
+          helpAriaLabel="Ayuda sobre Suma 6 Pliegues"
+          onHelpClick={helpHandler('sum6', results.sum6 === undefined)}
+        />
+        <CompactMetricCard
+          label="Suma 8 Pliegues"
+          value={results.sum8 !== undefined ? `${results.sum8} mm` : '—'}
+          delta={sum8Delta}
+          helpAriaLabel="Ayuda sobre Suma 8 Pliegues"
+          onHelpClick={helpHandler('sum8', results.sum8 === undefined)}
+        />
+        <CompactMetricCard
+          label="Índice Cint/Cad"
+          value={results.waistHipRatio !== undefined ? String(results.waistHipRatio) : '—'}
+          delta={whrDelta}
+          helpAriaLabel="Ayuda sobre Índice Cintura/Cadera"
+          onHelpClick={helpHandler('waistHipRatio', results.waistHipRatio === undefined)}
+        />
+        <CompactMetricCard
+          label="Cint/Estatura (ICE)"
+          value={
+            results.waistHeightRatio !== undefined
+              ? String(results.waistHeightRatio)
+              : '—'
+          }
+          delta={whtrDelta}
+          helpAriaLabel="Ayuda sobre Índice Cintura/Estatura (ICE)"
+          onHelpClick={helpHandler(
+            'waistHeightRatio',
+            results.waistHeightRatio === undefined
+          )}
+        />
       </div>
 
       {/* Desarrollo Muscular Regional (3 tarjetas) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-        <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5 min-w-0">
-          <div className="flex items-start justify-between gap-1">
-            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">
-              Área Musc. Brazo
-            </span>
-            {showHelp && (
-              <IndicatorHelpButton
-                ariaLabel="Ayuda sobre Área Muscular de Brazo (AMB)"
-                onClick={() =>
-                  triggerHelp({
-                    key: 'armMuscleArea',
-                    isMissing: results.armMuscleArea === undefined,
-                  })
-                }
-              />
-            )}
-          </div>
-          <div className="space-y-1">
-            <span className="font-mono font-bold text-slate-900 dark:text-white text-sm block">
-              {results.armMuscleArea !== undefined ? `${results.armMuscleArea} cm²` : '—'}
-            </span>
-            <DeltaPill text={ambDelta} compact />
-          </div>
-        </div>
-
-        <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5 min-w-0">
-          <div className="flex items-start justify-between gap-1">
-            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">
-              Brazo Corregido
-            </span>
-            {showHelp && (
-              <IndicatorHelpButton
-                ariaLabel="Ayuda sobre perímetros corregidos por pliegue"
-                onClick={() =>
-                  triggerHelp({
-                    key: 'correctedGirths',
-                    isMissing: results.correctedArm === undefined,
-                  })
-                }
-              />
-            )}
-          </div>
-          <div className="space-y-1">
-            <span className="font-mono font-bold text-slate-900 dark:text-white text-sm block">
-              {results.correctedArm !== undefined ? `${results.correctedArm} cm` : '—'}
-            </span>
-            <DeltaPill text={corrArmDelta} compact />
-          </div>
-        </div>
-
-        <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-1.5 min-w-0 col-span-2 sm:col-span-1">
-          <div className="flex items-start justify-between gap-1">
-            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">
-              Pantorrilla Corregida
-            </span>
-            {showHelp && (
-              <IndicatorHelpButton
-                ariaLabel="Ayuda sobre perímetros corregidos por pliegue"
-                onClick={() =>
-                  triggerHelp({
-                    key: 'correctedGirths',
-                    isMissing: results.correctedCalf === undefined,
-                  })
-                }
-              />
-            )}
-          </div>
-          <div className="space-y-1">
-            <span className="font-mono font-bold text-slate-900 dark:text-white text-sm block">
-              {results.correctedCalf !== undefined ? `${results.correctedCalf} cm` : '—'}
-            </span>
-            <DeltaPill text={corrCalfDelta} compact />
-          </div>
-        </div>
+        <CompactMetricCard
+          label="Área Musc. Brazo"
+          value={
+            results.armMuscleArea !== undefined
+              ? `${results.armMuscleArea} cm²`
+              : '—'
+          }
+          delta={ambDelta}
+          helpAriaLabel="Ayuda sobre Área Muscular de Brazo (AMB)"
+          onHelpClick={helpHandler(
+            'armMuscleArea',
+            results.armMuscleArea === undefined
+          )}
+        />
+        <CompactMetricCard
+          label="Brazo Corregido"
+          value={
+            results.correctedArm !== undefined ? `${results.correctedArm} cm` : '—'
+          }
+          delta={corrArmDelta}
+          helpAriaLabel="Ayuda sobre perímetros corregidos por pliegue"
+          onHelpClick={helpHandler(
+            'correctedGirths',
+            results.correctedArm === undefined
+          )}
+        />
+        <CompactMetricCard
+          label="Pantorrilla Corregida"
+          value={
+            results.correctedCalf !== undefined
+              ? `${results.correctedCalf} cm`
+              : '—'
+          }
+          delta={corrCalfDelta}
+          helpAriaLabel="Ayuda sobre perímetros corregidos por pliegue"
+          onHelpClick={helpHandler(
+            'correctedGirths',
+            results.correctedCalf === undefined
+          )}
+          className="col-span-2 sm:col-span-1"
+        />
       </div>
     </div>
   );

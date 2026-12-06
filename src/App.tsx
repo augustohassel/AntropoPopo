@@ -208,6 +208,7 @@ const AppContent: React.FC = () => {
 
         <main className="flex-1 w-full max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto transition-all">
           <PatientDashboard
+            key={`${sharedReport.patient.id}-${importToken}`}
             patient={sharedReport.patient}
             measurements={sharedReport.measurements}
             currentTab={currentPatientTab}
@@ -319,6 +320,7 @@ const AppContent: React.FC = () => {
 
           <main className="flex-1 w-full max-w-lg md:max-w-4xl lg:max-w-6xl mx-auto transition-all">
             <PatientDashboard
+              key={activePat.id}
               patient={sanitizedPatient}
               measurements={sanitizedMeasurements}
               currentTab={currentPatientTab}
