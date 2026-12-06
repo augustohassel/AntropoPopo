@@ -30,8 +30,8 @@ export default defineConfig({
         short_name: 'AntropoPopo',
         description:
           'App mobile-first para cargar antropometría ISAK, calcular composición corporal y somatotipo, y compartir resultados con pacientes. 100% local.',
-        theme_color: '#020617',
-        background_color: '#020617',
+        theme_color: '#f8fafc',
+        background_color: '#f8fafc',
         display: 'standalone',
         orientation: 'portrait',
         scope: '/',
