@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Somatotype } from '../../types';
 import { useTheme } from '../../context/ThemeContext';
+import { formatSomatotypeCategoryNote } from '../../domain/indicatorHelp';
+import { IndicatorHelpButton, IndicatorHelpSheet } from './IndicatorHelpSheet';
 
 interface SomatochartProps {
   current?: Somatotype;
   previous?: Somatotype[];
   size?: number;
   showLabels?: boolean;
+  showHelp?: boolean;
 }
 
 /**
@@ -29,14 +32,19 @@ export const Somatochart: React.FC<SomatochartProps> = ({
   previous = [],
   size = 320,
   showLabels = true,
+  showHelp = false,
 }) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const currentCoords = current ? toSvgCoords(current.x, current.y) : null;
 
   return (
-    <div className="flex flex-col items-center">
-      <div className="relative" style={{ width: size, height: size }}>
+    <div className="flex flex-col items-center w-full">
+      <div
+        className="relative w-full aspect-square"
+        style={{ maxWidth: size }}
+      >
         <svg
           viewBox="-100 -100 200 200"
           className="w-full h-full drop-shadow-md select-none"
@@ -228,21 +236,43 @@ export const Somatochart: React.FC<SomatochartProps> = ({
         </svg>
 
         {/* Badge flotante de coordenadas */}
-        {current && (
-          <div className="absolute bottom-2 left-2 right-2 flex justify-between items-center text-[11px] font-mono bg-white/90 dark:bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
-            <span className="text-slate-500 dark:text-slate-400">
-              X: <span className="text-slate-900 dark:text-white font-semibold">{current.x}</span>
-            </span>
-            <span className="text-slate-500 dark:text-slate-400">
-              Y: <span className="text-slate-900 dark:text-white font-semibold">{current.y}</span>
-            </span>
-            <span className="text-brand-400 font-semibold">{current.category}</span>
+        {(current || showHelp) && (
+          <div className="absolute bottom-2 left-2 right-2 flex justify-between items-center gap-1.5 text-[11px] bg-white/90 dark:bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
+            {current ? (
+              <>
+                <span className="font-mono text-slate-500 dark:text-slate-400">
+                  X: <span className="text-slate-900 dark:text-white font-semibold">{current.x}</span>
+                </span>
+                <span className="font-mono text-slate-500 dark:text-slate-400">
+                  Y: <span className="text-slate-900 dark:text-white font-semibold">{current.y}</span>
+                </span>
+                <div className="flex items-center gap-1 min-w-0 font-mono">
+                  <span className="text-brand-400 font-semibold truncate">{current.category}</span>
+                  {showHelp && (
+                    <IndicatorHelpButton
+                      ariaLabel="Ayuda sobre ejes X, Y y lectura de la somatocarta"
+                      onClick={() => setIsHelpOpen(true)}
+                    />
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <span className="text-slate-500 dark:text-slate-400">
+                  Coordenadas X / Y no disponibles (—)
+                </span>
+                <IndicatorHelpButton
+                  ariaLabel="Ayuda sobre mediciones requeridas para la somatocarta"
+                  onClick={() => setIsHelpOpen(true)}
+                />
+              </>
+            )}
           </div>
         )}
       </div>
 
       {current && (
-        <div className="mt-3 flex items-center gap-3 text-xs">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-xs">
           <div className="flex items-center gap-1.5">
             <div className="w-2.5 h-2.5 rounded-full bg-rose-500" />
             <span className="text-slate-500 dark:text-slate-400">Endo:</span>
@@ -259,6 +289,15 @@ export const Somatochart: React.FC<SomatochartProps> = ({
             <span className="font-bold text-slate-900 dark:text-white">{current.ecto}</span>
           </div>
         </div>
+      )}
+
+      {showHelp && (
+        <IndicatorHelpSheet
+          helpKey={isHelpOpen ? 'somatochart' : null}
+          isMissing={!current}
+          contextNote={formatSomatotypeCategoryNote(current?.category)}
+          onClose={() => setIsHelpOpen(false)}
+        />
       )}
     </div>
   );

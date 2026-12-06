@@ -13,8 +13,18 @@ import {
 } from '../../utils/calculator';
 import { Somatochart } from '../../components/common/Somatochart';
 import { EvolutionReport } from '../../components/common/EvolutionReport';
+import {
+  IndicatorHelpButton,
+  IndicatorHelpSheet,
+} from '../../components/common/IndicatorHelpSheet';
 import { PatientTab } from '../../components/layout/BottomNav';
 import { VARIABLES } from '../../domain/variables';
+import {
+  IndicatorHelpKey,
+  formatSomatotypeCategoryNote,
+  getFatMethodDescription,
+  getSomatotypeCategoryExplanation,
+} from '../../domain/indicatorHelp';
 
 interface PatientDashboardProps {
   patient: Patient;
@@ -43,6 +53,11 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
     }
     return 0;
   });
+  const [activeHelp, setActiveHelp] = useState<{
+    key: IndicatorHelpKey;
+    isMissing?: boolean;
+    contextNote?: string;
+  } | null>(null);
 
   if (sortedMeasurements.length === 0) {
     return (
@@ -66,6 +81,9 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
   const historicalSomatotypes = chronological
     .map((m) => computeResults(m.finals, patient, m.date).somatotype)
     .filter(Boolean) as Somatotype[];
+  const somatotypeCategoryExplanation = getSomatotypeCategoryExplanation(
+    results.somatotype?.category
+  );
 
   return (
     <div className="px-4 pt-4 pb-32 sm:px-6 sm:pt-6 sm:pb-32 space-y-4 max-w-lg mx-auto animate-fade-up">
@@ -109,10 +127,22 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
         <div className="space-y-4">
           {/* Tarjetas Principales: Peso & Grasa */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <Weight className="w-4 h-4 text-brand-400" /> Peso Corporal
-              </span>
+            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1 min-w-0">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 min-w-0">
+                  <Weight className="w-4 h-4 text-brand-400 shrink-0" />
+                  <span className="truncate">Peso Corporal</span>
+                </span>
+                <IndicatorHelpButton
+                  ariaLabel="Ayuda sobre Índice de Masa Corporal (IMC)"
+                  onClick={() =>
+                    setActiveHelp({
+                      key: 'bmi',
+                      isMissing: results.bmi === undefined,
+                    })
+                  }
+                />
+              </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-3xl font-extrabold font-mono text-slate-900 dark:text-white">
                   {results.weight ?? '—'}
@@ -120,14 +150,33 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
                 <span className="text-xs text-slate-500 dark:text-slate-400 font-bold">kg</span>
               </div>
               <span className="text-[11px] text-slate-400 dark:text-slate-500 block">
-                Talla: {results.height} cm · IMC: {results.bmi ?? '—'}
+                Talla: {results.height !== undefined ? `${results.height} cm` : '—'} · IMC: {results.bmi ?? '—'}
               </span>
             </div>
 
-            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <Flame className="w-4 h-4 text-rose-400" /> % Grasa Corporal
-              </span>
+            <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1 min-w-0">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 min-w-0">
+                  <Flame className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span className="truncate">% Grasa Corporal</span>
+                </span>
+                <IndicatorHelpButton
+                  ariaLabel="Ayuda sobre porcentaje de grasa corporal y método"
+                  onClick={() => {
+                    const methodDesc = getFatMethodDescription(
+                      results.primaryFat?.method
+                    );
+                    setActiveHelp({
+                      key: 'bodyFat',
+                      isMissing: !results.primaryFat,
+                      contextNote:
+                        results.primaryFat && methodDesc
+                          ? `En esta consulta se aplicó el método ${results.primaryFat.method}: ${methodDesc}.`
+                          : undefined,
+                    });
+                  }}
+                />
+              </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-3xl font-extrabold font-mono text-rose-400">
                   {results.primaryFat?.fatPct ?? '—'}
@@ -135,7 +184,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
                 <span className="text-xs text-rose-400/80 font-bold">%</span>
               </div>
               <span className="text-[11px] text-slate-400 dark:text-slate-500 block">
-                Método: {results.primaryFat?.method}
+                Método: {results.primaryFat?.method ?? '—'}
               </span>
             </div>
           </div>
@@ -143,29 +192,58 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
           {/* Desglose de Masa Grasa vs Magra */}
           {results.primaryFat && (
             <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Fraccionamiento Bicompartimental
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Fraccionamiento Bicompartimental
+                </h3>
+                <IndicatorHelpButton
+                  ariaLabel="Ayuda sobre fraccionamiento bicompartimental"
+                  onClick={() =>
+                    setActiveHelp({
+                      key: 'bicompartmental',
+                      isMissing: false,
+                    })
+                  }
+                />
+              </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-center">
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-center space-y-0.5">
                   <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-300 block">Masa Grasa</span>
-                  <span className="text-xl font-bold font-mono text-rose-400">
+                  <span className="text-xl font-bold font-mono text-rose-400 block">
                     {results.primaryFat.fatKg} kg
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                    FMI: {results.primaryFat.fmi} kg/m²
-                  </span>
+                  <div className="flex items-center justify-center gap-0.5 text-[10px] text-slate-500 dark:text-slate-400 pt-0.5">
+                    <span>FMI: {results.primaryFat.fmi} kg/m²</span>
+                    <IndicatorHelpButton
+                      ariaLabel="Ayuda sobre Índice de Masa Grasa (FMI)"
+                      onClick={() =>
+                        setActiveHelp({
+                          key: 'fmi',
+                          isMissing: results.primaryFat?.fmi === undefined,
+                        })
+                      }
+                    />
+                  </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-brand-500/10 border border-brand-500/20 text-center">
+                <div className="p-3 rounded-xl bg-brand-500/10 border border-brand-500/20 text-center space-y-0.5">
                   <span className="text-[11px] font-semibold text-brand-600 dark:text-brand-300 block">Masa Magra</span>
-                  <span className="text-xl font-bold font-mono text-brand-400">
+                  <span className="text-xl font-bold font-mono text-brand-400 block">
                     {results.primaryFat.leanKg} kg
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                    FFMI: {results.primaryFat.ffmi} kg/m²
-                  </span>
+                  <div className="flex items-center justify-center gap-0.5 text-[10px] text-slate-500 dark:text-slate-400 pt-0.5">
+                    <span>FFMI: {results.primaryFat.ffmi} kg/m²</span>
+                    <IndicatorHelpButton
+                      ariaLabel="Ayuda sobre Índice de Masa Libre de Grasa (FFMI)"
+                      onClick={() =>
+                        setActiveHelp({
+                          key: 'ffmi',
+                          isMissing: results.primaryFat?.ffmi === undefined,
+                        })
+                      }
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -175,11 +253,9 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
                   <div
                     className="bg-rose-500 h-full"
                     style={{ width: `${results.primaryFat.fatPct}%` }}
-                    title={`Grasa: ${results.primaryFat.fatPct}%`}
                   />
                   <div
                     className="bg-brand-500 h-full flex-1"
-                    title={`Masa Magra: ${(100 - results.primaryFat.fatPct).toFixed(1)}%`}
                   />
                 </div>
                 <div className="flex justify-between text-[10px] text-slate-400 dark:text-slate-500 mt-1">
@@ -192,33 +268,79 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
 
           {/* Indicadores Adicionales */}
           <div className="grid grid-cols-3 gap-2">
-            <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 block">Suma 6 Pliegues</span>
-              <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
-                {results.sum6 ? `${results.sum6} mm` : '—'}
+            <div className="glass-panel p-2.5 sm:p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-between text-center gap-1 min-w-0">
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">
+                Suma 6 Pliegues
               </span>
+              <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
+                {results.sum6 !== undefined ? `${results.sum6} mm` : '—'}
+              </span>
+              <IndicatorHelpButton
+                ariaLabel="Ayuda sobre Suma 6 Pliegues"
+                onClick={() =>
+                  setActiveHelp({
+                    key: 'sum6',
+                    isMissing: results.sum6 === undefined,
+                  })
+                }
+              />
             </div>
 
-            <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 block">Índice Cint/Cad</span>
+            <div className="glass-panel p-2.5 sm:p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-between text-center gap-1 min-w-0">
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">
+                Índice Cint/Cad
+              </span>
               <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
                 {results.waistHipRatio ?? '—'}
               </span>
+              <IndicatorHelpButton
+                ariaLabel="Ayuda sobre Índice Cintura/Cadera"
+                onClick={() =>
+                  setActiveHelp({
+                    key: 'waistHipRatio',
+                    isMissing: results.waistHipRatio === undefined,
+                  })
+                }
+              />
             </div>
 
-            <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 block">Área Musc. Brazo</span>
-              <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
-                {results.armMuscleArea ? `${results.armMuscleArea} cm²` : '—'}
+            <div className="glass-panel p-2.5 sm:p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-between text-center gap-1 min-w-0">
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">
+                Área Musc. Brazo
               </span>
+              <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
+                {results.armMuscleArea !== undefined ? `${results.armMuscleArea} cm²` : '—'}
+              </span>
+              <IndicatorHelpButton
+                ariaLabel="Ayuda sobre Área Muscular de Brazo (AMB)"
+                onClick={() =>
+                  setActiveHelp({
+                    key: 'armMuscleArea',
+                    isMissing: results.armMuscleArea === undefined,
+                  })
+                }
+              />
             </div>
           </div>
 
           {/* Tabla detallada de variables ISAK medidas */}
           <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-              Variables Antropométricas Medidas (ISAK Nivel 1)
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Variables Antropométricas Medidas (ISAK Nivel 1)
+              </h3>
+              <IndicatorHelpButton
+                ariaLabel="Ayuda sobre variables antropométricas medidas (ISAK Nivel 1)"
+                onClick={() =>
+                  setActiveHelp({
+                    key: 'isakTable',
+                    isMissing: VARIABLES.every(
+                      (v) => currentMeasurement.finals[v.key] === undefined
+                    ),
+                  })
+                }
+              />
+            </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -279,22 +401,37 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
       {currentTab === 'somatotype' && (
         <div className="space-y-4">
           <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Compass className="w-4 h-4 text-brand-400" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Compass className="w-4 h-4 text-brand-400 shrink-0" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                   Somatotipo de Heath & Carter (1990)
                 </h3>
               </div>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-brand-600 dark:text-brand-300">
-                {results.somatotype?.category ?? 'Central'}
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-brand-600 dark:text-brand-300">
+                  {results.somatotype?.category ?? '—'}
+                </span>
+                <IndicatorHelpButton
+                  ariaLabel="Ayuda sobre el somatotipo y la somatocarta"
+                  onClick={() =>
+                    setActiveHelp({
+                      key: 'somatochart',
+                      isMissing: !results.somatotype,
+                      contextNote: formatSomatotypeCategoryNote(
+                        results.somatotype?.category
+                      ),
+                    })
+                  }
+                />
+              </div>
             </div>
 
             <Somatochart
               current={results.somatotype}
               previous={historicalSomatotypes}
               size={320}
+              showHelp
             />
           </div>
 
@@ -304,35 +441,60 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
               Interpretación de tu Somatotipo
             </h4>
 
+            {results.somatotype && somatotypeCategoryExplanation && (
+              <div className="p-3 rounded-xl bg-brand-500/10 border border-brand-500/20 space-y-1">
+                <div className="font-bold text-brand-700 dark:text-brand-300">
+                  Tu categoría actual: {results.somatotype.category}
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {somatotypeCategoryExplanation}
+                </p>
+              </div>
+            )}
+
             <div className="space-y-2.5">
               <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">
                 <div className="flex justify-between items-center font-bold text-rose-600 dark:text-rose-300">
                   <span>Endomorfia (Adiposidad Relativa)</span>
-                  <span className="font-mono text-sm">{results.somatotype?.endo}</span>
+                  <span className="font-mono text-sm">{results.somatotype?.endo ?? '—'}</span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                  Indica el grado de grasa subcutánea y redondez del cuerpo.
+                  Indica el grado de grasa subcutánea y redondez del cuerpo (valores más altos desplazan el punto hacia abajo a la izquierda).
                 </p>
               </div>
 
               <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20">
                 <div className="flex justify-between items-center font-bold text-sky-600 dark:text-sky-300">
                   <span>Mesomorfia (Desarrollo Músculo-Esquelético)</span>
-                  <span className="font-mono text-sm">{results.somatotype?.meso}</span>
+                  <span className="font-mono text-sm">{results.somatotype?.meso ?? '—'}</span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                  Refleja la robustez ósea y el volumen muscular relativo a la altura.
+                  Refleja la robustez ósea y el volumen muscular relativo a la altura (valores más altos desplazan el punto hacia arriba).
                 </p>
               </div>
 
               <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20">
                 <div className="flex justify-between items-center font-bold text-purple-600 dark:text-purple-300">
                   <span>Ectomorfia (Linealidad Relativa)</span>
-                  <span className="font-mono text-sm">{results.somatotype?.ecto}</span>
+                  <span className="font-mono text-sm">{results.somatotype?.ecto ?? '—'}</span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                  Representa la longitud y esbeltez respecto al peso corporal (HWR: {results.somatotype?.hwr}).
+                  Representa la longitud y esbeltez respecto al peso corporal (valores más altos desplazan el punto hacia abajo a la derecha).
                 </p>
+                <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-500/10 border border-purple-500/20 text-[11px]">
+                  <span className="font-mono font-semibold text-purple-700 dark:text-purple-300">
+                    HWR: {results.somatotype?.hwr ?? '—'}
+                  </span>
+                  <IndicatorHelpButton
+                    ariaLabel="Ayuda sobre Índice Ponderal (HWR)"
+                    onClick={() =>
+                      setActiveHelp({
+                        key: 'hwr',
+                        isMissing: results.somatotype?.hwr === undefined,
+                      })
+                    }
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -344,9 +506,17 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
         <EvolutionReport
           measurements={sortedMeasurements}
           patient={patient}
+          showHelp
           emptyStateDescription="Cuando tu nutricionista te envíe nuevas consultas, vas a poder comparar tus cambios acá."
         />
       )}
+
+      <IndicatorHelpSheet
+        helpKey={activeHelp?.key ?? null}
+        isMissing={activeHelp?.isMissing}
+        contextNote={activeHelp?.contextNote}
+        onClose={() => setActiveHelp(null)}
+      />
     </div>
   );
 };
