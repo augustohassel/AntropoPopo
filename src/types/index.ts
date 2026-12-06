@@ -118,15 +118,29 @@ export interface Somatotype {
   category: string;
 }
 
+export interface SkinfoldDistribution {
+  trunkMm: number;
+  extremityMm: number;
+  totalMm: number;
+  trunkPct: number;
+  extremityPct: number;
+}
+
 export interface MeasurementResults {
   ageYears: number;
   weight?: number;
   height?: number;
   bmi?: number;
   waistHipRatio?: number;
+  /** Índice Cintura / Estatura (WHtR) */
+  waistHeightRatio?: number;
   sum6?: number;
   sum7?: number;
+  /** Sumatoria completa de los 8 pliegues ISAK Nivel 1 */
+  sum8?: number;
   sum4DW?: number;
+  /** Distribución de pliegues entre tronco y extremidades */
+  skinfoldDistribution?: SkinfoldDistribution;
   dw?: FatResult;
   withers?: FatResult;
   primaryFat?: FatResult;

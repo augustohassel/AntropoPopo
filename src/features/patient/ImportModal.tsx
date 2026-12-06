@@ -39,12 +39,12 @@ export const ImportModal: React.FC<ImportModalProps> = ({
         ...payload,
         patient: {
           ...payload.patient,
-          pin: pin.trim(),
+          pin: '',
           professional: payload.professional ?? payload.patient.professional,
           createdAt: payload.patient.createdAt ?? Date.now(),
           updatedAt: payload.patient.updatedAt ?? Date.now(),
         },
-        measurements: payload.measurements.map((m) => ({
+        measurements: payload.measurements.map(({ takes: _takes, ...m }) => ({
           ...m,
           patientId: payload.patient.id,
           createdAt: m.createdAt ?? Date.now(),

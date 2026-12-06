@@ -5,6 +5,7 @@ import {
   Measurement,
   MeasurementResults,
   Sex,
+  SkinfoldDistribution,
   Somatotype,
   Takes,
   VariableDef,
@@ -305,6 +306,12 @@ export function computeResults(
       ? round(finals.waist / finals.hip, 2)
       : undefined;
 
+  // Índice Cintura / Estatura (ICE / WHtR)
+  const waistHeightRatio =
+    finals.waist && height && height > 0
+      ? round(finals.waist / height, 2)
+      : undefined;
+
   // Sumas de pliegues
   const { triceps, subscapular, biceps, iliacCrest, supraspinale, abdominal, thigh, calf } =
     finals;
@@ -326,6 +333,11 @@ export function computeResults(
     sum7 = round(sum6 + biceps, 2);
   }
 
+  let sum8: number | undefined;
+  if (sum7 !== undefined && iliacCrest !== undefined) {
+    sum8 = round(sum7 + iliacCrest, 2);
+  }
+
   let sum4DW: number | undefined;
   if (
     triceps !== undefined &&
@@ -334,6 +346,32 @@ export function computeResults(
     iliacCrest !== undefined
   ) {
     sum4DW = round(triceps + biceps + subscapular + iliacCrest, 2);
+  }
+
+  let skinfoldDistribution: SkinfoldDistribution | undefined;
+  if (
+    sum8 !== undefined &&
+    sum8 > 0 &&
+    triceps !== undefined &&
+    subscapular !== undefined &&
+    biceps !== undefined &&
+    iliacCrest !== undefined &&
+    supraspinale !== undefined &&
+    abdominal !== undefined &&
+    thigh !== undefined &&
+    calf !== undefined
+  ) {
+    const trunkMm = round(subscapular + iliacCrest + supraspinale + abdominal, 2);
+    const extremityMm = round(triceps + biceps + thigh + calf, 2);
+    const trunkPct = round((trunkMm / sum8) * 100, 1);
+    const extremityPct = round(Math.max(0, 100 - trunkPct), 1);
+    skinfoldDistribution = {
+      trunkMm,
+      extremityMm,
+      totalMm: sum8,
+      trunkPct,
+      extremityPct,
+    };
   }
 
   // Composición Corporal: Durnin & Womersley (1974)
@@ -420,9 +458,12 @@ export function computeResults(
     height,
     bmi,
     waistHipRatio,
+    waistHeightRatio,
     sum6,
     sum7,
+    sum8,
     sum4DW,
+    skinfoldDistribution,
     dw,
     withers,
     primaryFat,
@@ -435,6 +476,7 @@ export function computeResults(
 }
 
 export interface EvolutionPoint {
+  id: string;
   date: string;
   dateLabel: string;
   peso?: number;
@@ -442,7 +484,13 @@ export interface EvolutionPoint {
   grasaKg?: number;
   magraKg?: number;
   suma6?: number;
+  suma8?: number;
   imc?: number;
+  cintura?: number;
+  cadera?: number;
+  brazoCorregido?: number;
+  pantorrillaCorregida?: number;
+  amb?: number;
 }
 
 export interface MetricComparison {
@@ -451,12 +499,93 @@ export interface MetricComparison {
   diff?: number;
 }
 
-export interface EvolutionSummary {
-  firstDate: string;
-  lastDate: string;
+export interface FlexibleEvolutionComparison {
+  fromId: string;
+  toId: string;
+  fromDate: string;
+  toDate: string;
+  daysBetween?: number;
   peso: MetricComparison;
   grasaPct: MetricComparison;
+  grasaKg: MetricComparison;
+  magraKg: MetricComparison;
   suma6: MetricComparison;
+  suma8: MetricComparison;
+  cintura: MetricComparison;
+  brazoCorregido: MetricComparison;
+  pantorrillaCorregida: MetricComparison;
+}
+
+export interface SomatotypeTrajectoryPoint {
+  id: string;
+  step: number;
+  date: string;
+  dateLabel: string;
+  somatotype: Somatotype;
+  isCurrent: boolean;
+}
+
+/**
+ * Calcula la diferencia segura (Δ) entre un valor actual y uno anterior
+ */
+export function calculateDelta(
+  current?: number,
+  previous?: number,
+  decimals: number = 1
+): number | undefined {
+  if (
+    typeof current !== 'number' ||
+    typeof previous !== 'number' ||
+    !Number.isFinite(current) ||
+    !Number.isFinite(previous)
+  ) {
+    return undefined;
+  }
+  const diff = round(current - previous, decimals);
+  return Object.is(diff, -0) ? 0 : diff;
+}
+
+/**
+ * Formatea un delta numérico con signo explícito (+ / -) sin generar "-0.0"
+ */
+export function formatSignedDelta(
+  delta?: number,
+  unit: string = '',
+  decimals: number = 1
+): string | undefined {
+  if (typeof delta !== 'number' || !Number.isFinite(delta)) {
+    return undefined;
+  }
+  const threshold = Math.pow(10, -(decimals + 1));
+  const clean = Math.abs(delta) < threshold ? 0 : delta;
+  const sign = clean > 0 ? '+' : '';
+  const formatted = clean.toFixed(decimals);
+  if (!unit) return `${sign}${formatted}`;
+  if (unit === '%') return `${sign}${formatted}%`;
+  return `${sign}${formatted} ${unit}`;
+}
+
+/**
+ * Calcula la cantidad de días transcurridos entre dos fechas YYYY-MM-DD (en UTC para evitar desfasajes DST)
+ */
+export function calculateDaysBetween(
+  earlierDateStr?: string,
+  laterDateStr?: string
+): number | undefined {
+  if (!earlierDateStr || !laterDateStr) return undefined;
+  const parseUtcDate = (str: string): number | undefined => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(str.trim());
+    if (!match) return undefined;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const utc = Date.UTC(year, month - 1, day);
+    return Number.isFinite(utc) ? utc : undefined;
+  };
+  const startMs = parseUtcDate(earlierDateStr);
+  const endMs = parseUtcDate(laterDateStr);
+  if (startMs === undefined || endMs === undefined) return undefined;
+  return Math.abs(Math.round((endMs - startMs) / (1000 * 60 * 60 * 24)));
 }
 
 /**
@@ -470,6 +599,22 @@ export function sortMeasurementsChronological(
       new Date(a.date).getTime() - new Date(b.date).getTime() ||
       (a.createdAt ?? 0) - (b.createdAt ?? 0)
   );
+}
+
+/**
+ * Devuelve la medición cronológicamente anterior a `selectedId` junto con su posición (0-based) y total
+ */
+export function getPreviousMeasurement(
+  measurements: Measurement[],
+  selectedId: string
+): { previous?: Measurement; index: number; total: number } {
+  const chronological = sortMeasurementsChronological(measurements);
+  const index = chronological.findIndex((m) => m.id === selectedId);
+  return {
+    previous: index > 0 ? chronological[index - 1] : undefined,
+    index,
+    total: chronological.length,
+  };
 }
 
 /**
@@ -491,6 +636,37 @@ export function formatMeasurementDateLabel(
 }
 
 /**
+ * Construye la trayectoria cronológica del somatotipo hasta la medición seleccionada (sin incluir consultas futuras)
+ */
+export function getSomatotypeTrajectory(
+  measurements: Measurement[],
+  patient: { sex: Sex; birthDate: string; isAthlete?: boolean; primaryFatMethod?: FatMethod },
+  selectedId: string
+): SomatotypeTrajectoryPoint[] {
+  const chronological = sortMeasurementsChronological(measurements);
+  const selectedIndex = chronological.findIndex((m) => m.id === selectedId);
+  if (selectedIndex < 0) return [];
+
+  const upToSelected = chronological.slice(0, selectedIndex + 1);
+  const points: SomatotypeTrajectoryPoint[] = [];
+
+  for (const m of upToSelected) {
+    const res = computeResults(m.finals, patient, m.date);
+    if (!res.somatotype) continue;
+    points.push({
+      id: m.id,
+      step: points.length + 1,
+      date: m.date,
+      dateLabel: formatMeasurementDateLabel(m, chronological),
+      somatotype: res.somatotype,
+      isCurrent: m.id === selectedId,
+    });
+  }
+
+  return points;
+}
+
+/**
  * Construye los puntos de datos para la serie temporal de evolución
  */
 export function buildEvolutionData(
@@ -504,6 +680,7 @@ export function buildEvolutionData(
     const dateLabel = formatMeasurementDateLabel(m, chronological);
 
     return {
+      id: m.id,
       date: m.date,
       dateLabel,
       peso: r.weight,
@@ -511,34 +688,50 @@ export function buildEvolutionData(
       grasaKg: r.primaryFat?.fatKg,
       magraKg: r.primaryFat?.leanKg,
       suma6: r.sum6,
+      suma8: r.sum8,
       imc: r.bmi,
+      cintura: m.finals.waist,
+      cadera: m.finals.hip,
+      brazoCorregido: r.correctedArm,
+      pantorrillaCorregida: r.correctedCalf,
+      amb: r.armMuscleArea,
     };
   });
 }
 
 /**
- * Calcula la comparativa entre la primera y la última medición de la serie
+ * Compara dos puntos cualesquiera de evolución (Consulta A base vs. Consulta B objetivo)
  */
-export function calculateEvolutionComparison(
-  evolutionData: EvolutionPoint[]
-): EvolutionSummary | undefined {
-  if (evolutionData.length < 2) return undefined;
-  const first = evolutionData[0];
-  const last = evolutionData[evolutionData.length - 1];
+export function compareEvolutionPoints(
+  from?: EvolutionPoint,
+  to?: EvolutionPoint
+): FlexibleEvolutionComparison | undefined {
+  if (!from || !to) return undefined;
 
-  const calcDiff = (lastVal?: number, firstVal?: number): MetricComparison => {
-    const diff =
-      lastVal !== undefined && firstVal !== undefined
-        ? round(lastVal - firstVal, 1)
-        : undefined;
-    return { first: firstVal, last: lastVal, diff };
-  };
+  const calcMetric = (
+    fromVal?: number,
+    toVal?: number,
+    decimals: number = 1
+  ): MetricComparison => ({
+    first: fromVal,
+    last: toVal,
+    diff: calculateDelta(toVal, fromVal, decimals),
+  });
 
   return {
-    firstDate: first.dateLabel || first.date,
-    lastDate: last.dateLabel || last.date,
-    peso: calcDiff(last.peso, first.peso),
-    grasaPct: calcDiff(last.grasaPct, first.grasaPct),
-    suma6: calcDiff(last.suma6, first.suma6),
+    fromId: from.id,
+    toId: to.id,
+    fromDate: from.dateLabel || from.date,
+    toDate: to.dateLabel || to.date,
+    daysBetween: calculateDaysBetween(from.date, to.date),
+    peso: calcMetric(from.peso, to.peso, 1),
+    grasaPct: calcMetric(from.grasaPct, to.grasaPct, 1),
+    grasaKg: calcMetric(from.grasaKg, to.grasaKg, 1),
+    magraKg: calcMetric(from.magraKg, to.magraKg, 1),
+    suma6: calcMetric(from.suma6, to.suma6, 1),
+    suma8: calcMetric(from.suma8, to.suma8, 1),
+    cintura: calcMetric(from.cintura, to.cintura, 1),
+    brazoCorregido: calcMetric(from.brazoCorregido, to.brazoCorregido, 1),
+    pantorrillaCorregida: calcMetric(from.pantorrillaCorregida, to.pantorrillaCorregida, 1),
   };
 }

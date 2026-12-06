@@ -7,9 +7,13 @@ import { Measurement, Patient } from '../../types';
 
 interface PatientPortalViewProps {
   currentTab: PatientTab;
+  onSelectTab?: (tab: PatientTab) => void;
 }
 
-export const PatientPortalView: React.FC<PatientPortalViewProps> = ({ currentTab }) => {
+export const PatientPortalView: React.FC<PatientPortalViewProps> = ({
+  currentTab,
+  onSelectTab,
+}) => {
   const { user, patientReports, patientReportsLoading, switchRole, signOutUser } = useAuth();
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
 
@@ -114,16 +118,16 @@ export const PatientPortalView: React.FC<PatientPortalViewProps> = ({ currentTab
   return (
     <div className="w-full">
       {patientReports.length > 1 && (
-        <div className="px-4 pt-4 sm:px-6 max-w-lg mx-auto">
-          <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+        <div className="px-3 pt-4 sm:px-6 w-full">
+          <div className="glass-panel p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 shrink-0">
               <Stethoscope className="w-3.5 h-3.5 text-brand-400" />
-              <span>Seleccionar Profesional / Ficha ({patientReports.length})</span>
+              <span>Profesional / Ficha ({patientReports.length})</span>
             </span>
             <select
               value={activeReport.id}
               onChange={(e) => setSelectedReportId(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-500"
+              className="w-full sm:w-auto sm:min-w-[280px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-500"
             >
               {patientReports.map((rep) => (
                 <option key={rep.id} value={rep.id}>
@@ -141,6 +145,7 @@ export const PatientPortalView: React.FC<PatientPortalViewProps> = ({ currentTab
         patient={mappedPatient}
         measurements={mappedMeasurements}
         currentTab={currentTab}
+        onSelectTab={onSelectTab}
         professional={activeReport.professional}
       />
     </div>
