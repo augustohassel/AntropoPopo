@@ -48,6 +48,7 @@ import {
   SHARED_NOTE_MAX_LENGTH,
   validateNoteLength,
 } from '../../utils/notes';
+import { NoteField } from '../../components/common/NoteField';
 
 const SECONDARY_ACTION_BTN_CLASS =
   'flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-slate-100/85 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700/60 font-semibold text-xs hover:bg-slate-200 dark:hover:bg-slate-700 transition-all whitespace-nowrap shrink-0';
@@ -695,81 +696,26 @@ export const MeasurementDetail: React.FC<MeasurementDetailProps> = ({
 
                 {isEditingPatientNotes ? (
                   <div className="space-y-3">
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 flex-wrap">
-                          <Eye className="w-3.5 h-3.5 text-brand-500 dark:text-brand-400" />
-                          <span>Pautas / Notas Generales</span>
-                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-brand-500/15 text-brand-700 dark:text-brand-300 border border-brand-500/25">
-                            Visible para el paciente
-                          </span>
-                        </label>
-                        <span
-                          className={`text-[10px] font-mono shrink-0 ${
-                            patientSharedValidation.isValid
-                              ? 'text-slate-400 dark:text-slate-500'
-                              : 'text-rose-500 dark:text-rose-400 font-bold'
-                          }`}
-                        >
-                          {patientSharedValidation.length}/{SHARED_NOTE_MAX_LENGTH}
-                        </span>
-                      </div>
-                      <textarea
-                        rows={3}
-                        value={patientSharedNotesDraft}
-                        onChange={(e) => setPatientSharedNotesDraft(e.target.value)}
-                        placeholder="Objetivos de la etapa, recomendaciones generales, avisos..."
-                        className={`w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none ${
-                          patientSharedValidation.isValid
-                            ? 'border-slate-200 dark:border-slate-800 focus:border-brand-500'
-                            : 'border-rose-500 focus:border-rose-500'
-                        }`}
-                      />
-                      {!patientSharedValidation.isValid && (
-                        <p className="text-[11px] text-rose-500 dark:text-rose-400 mt-1 flex items-center gap-1">
-                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                          <span>{patientSharedValidation.error}</span>
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 flex-wrap">
-                          <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-                          <span>Notas Privadas del Consultorio</span>
-                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
-                            Privada · solo profesional
-                          </span>
-                        </label>
-                        <span
-                          className={`text-[10px] font-mono shrink-0 ${
-                            patientPrivateValidation.isValid
-                              ? 'text-slate-400 dark:text-slate-500'
-                              : 'text-rose-500 dark:text-rose-400 font-bold'
-                          }`}
-                        >
-                          {patientPrivateValidation.length}/{PRIVATE_NOTE_MAX_LENGTH}
-                        </span>
-                      </div>
-                      <textarea
-                        rows={3}
-                        value={patientPrivateNotesDraft}
-                        onChange={(e) => setPatientPrivateNotesDraft(e.target.value)}
-                        placeholder="Observaciones internas del consultorio (nunca visibles para el paciente)..."
-                        className={`w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none ${
-                          patientPrivateValidation.isValid
-                            ? 'border-slate-200 dark:border-slate-800 focus:border-brand-500'
-                            : 'border-rose-500 focus:border-rose-500'
-                        }`}
-                      />
-                      {!patientPrivateValidation.isValid && (
-                        <p className="text-[11px] text-rose-500 dark:text-rose-400 mt-1 flex items-center gap-1">
-                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                          <span>{patientPrivateValidation.error}</span>
-                        </p>
-                      )}
-                    </div>
+                    <NoteField
+                      visibility="shared"
+                      label="Pautas / Notas Generales"
+                      rows={3}
+                      value={patientSharedNotesDraft}
+                      onChange={setPatientSharedNotesDraft}
+                      maxLength={SHARED_NOTE_MAX_LENGTH}
+                      validation={patientSharedValidation}
+                      placeholder="Objetivos de la etapa, recomendaciones generales, avisos..."
+                    />
+                    <NoteField
+                      visibility="private"
+                      label="Notas Privadas del Consultorio"
+                      rows={3}
+                      value={patientPrivateNotesDraft}
+                      onChange={setPatientPrivateNotesDraft}
+                      maxLength={PRIVATE_NOTE_MAX_LENGTH}
+                      validation={patientPrivateValidation}
+                      placeholder="Observaciones internas del consultorio (nunca visibles para el paciente)..."
+                    />
 
                     {patientNotesSaveError && (
                       <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-2 text-rose-600 dark:text-rose-300 text-[11px]">

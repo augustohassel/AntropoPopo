@@ -7,8 +7,6 @@ import {
   AlertTriangle,
   Check,
   Layers,
-  Eye,
-  Lock,
 } from 'lucide-react';
 import {
   Measurement,
@@ -38,6 +36,7 @@ import {
   SHARED_NOTE_MAX_LENGTH,
   validateNoteLength,
 } from '../../utils/notes';
+import { NoteField } from '../../components/common/NoteField';
 
 interface EditMeasurementModalProps {
   isOpen: boolean;
@@ -322,79 +321,32 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <div className="flex items-center justify-between gap-1 mb-1">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1 flex-wrap">
-                    <Eye className="w-3.5 h-3.5 text-brand-500 dark:text-brand-400" />
-                    <span>Notas de la Consulta</span>
-                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-brand-500/15 text-brand-700 dark:text-brand-300 border border-brand-500/25">
-                      Visible
-                    </span>
-                  </label>
-                  <span
-                    className={`text-[10px] font-mono shrink-0 ${
-                      notesValidation.isValid
-                        ? 'text-slate-400 dark:text-slate-500'
-                        : 'text-rose-500 dark:text-rose-400 font-bold'
-                    }`}
-                  >
-                    {notesValidation.length}/{SHARED_NOTE_MAX_LENGTH}
-                  </span>
-                </div>
-                <textarea
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Devolución visible para el paciente sobre nutrición, entrenamiento..."
-                  className={`w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition-colors ${
-                    notesValidation.isValid
-                      ? 'border-slate-200 dark:border-slate-800 focus:border-brand-500'
-                      : 'border-rose-500 focus:border-rose-500'
-                  }`}
-                />
-                {!notesValidation.isValid && (
-                  <span className="text-[10px] text-rose-500 dark:text-rose-400 font-medium block mt-1">
-                    {notesValidation.error}
-                  </span>
-                )}
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between gap-1 mb-1">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1 flex-wrap">
-                    <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-                    <span>Notas Privadas</span>
-                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
-                      Solo profesional
-                    </span>
-                  </label>
-                  <span
-                    className={`text-[10px] font-mono shrink-0 ${
-                      privateNotesValidation.isValid
-                        ? 'text-slate-400 dark:text-slate-500'
-                        : 'text-rose-500 dark:text-rose-400 font-bold'
-                    }`}
-                  >
-                    {privateNotesValidation.length}/{PRIVATE_NOTE_MAX_LENGTH}
-                  </span>
-                </div>
-                <textarea
-                  rows={3}
-                  value={privateNotes}
-                  onChange={(e) => setPrivateNotes(e.target.value)}
-                  placeholder="Observaciones clínicas internas de esta toma (nunca visibles para el paciente)..."
-                  className={`w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none transition-colors ${
-                    privateNotesValidation.isValid
-                      ? 'border-slate-200 dark:border-slate-800 focus:border-brand-500'
-                      : 'border-rose-500 focus:border-rose-500'
-                  }`}
-                />
-                {!privateNotesValidation.isValid && (
-                  <span className="text-[10px] text-rose-500 dark:text-rose-400 font-medium block mt-1">
-                    {privateNotesValidation.error}
-                  </span>
-                )}
-              </div>
+              <NoteField
+                visibility="shared"
+                label="Notas de la Consulta"
+                badgeLabel="Visible"
+                compact
+                rows={3}
+                value={notes}
+                onChange={setNotes}
+                maxLength={SHARED_NOTE_MAX_LENGTH}
+                validation={notesValidation}
+                placeholder="Devolución visible para el paciente sobre nutrición, entrenamiento..."
+                textareaClassName="bg-slate-50 dark:bg-slate-950 py-1.5"
+              />
+              <NoteField
+                visibility="private"
+                label="Notas Privadas"
+                badgeLabel="Solo profesional"
+                compact
+                rows={3}
+                value={privateNotes}
+                onChange={setPrivateNotes}
+                maxLength={PRIVATE_NOTE_MAX_LENGTH}
+                validation={privateNotesValidation}
+                placeholder="Observaciones clínicas internas de esta toma (nunca visibles para el paciente)..."
+                textareaClassName="bg-slate-50 dark:bg-slate-950 py-1.5"
+              />
             </div>
           </div>
 

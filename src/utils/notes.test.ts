@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
+  normalizeMeasurementNotes,
   normalizeNote,
+  normalizePatientNotes,
   PRIVATE_NOTE_MAX_LENGTH,
   SHARED_NOTE_MAX_LENGTH,
   validateNoteLength,
@@ -43,6 +45,36 @@ describe('notes utilities', () => {
       expect(res.length).toBe(SHARED_NOTE_MAX_LENGTH + 1);
       expect(res.error).toContain(`${SHARED_NOTE_MAX_LENGTH}`);
       expect(res.error).toContain('La nota visible');
+    });
+  });
+
+  describe('normalizePatientNotes y normalizeMeasurementNotes', () => {
+    it('recorta notas válidas y elimina claves vacías o undefined en pacientes', () => {
+      const cleaned = normalizePatientNotes({
+        id: 'p1',
+        notes: '   ',
+        sharedNotes: '  Pauta activa  ',
+      });
+      expect('notes' in cleaned).toBe(false);
+      expect(cleaned.sharedNotes).toBe('Pauta activa');
+
+      const allEmpty = normalizePatientNotes({
+        id: 'p2',
+        notes: undefined,
+        sharedNotes: '\n\t',
+      });
+      expect('notes' in allEmpty).toBe(false);
+      expect('sharedNotes' in allEmpty).toBe(false);
+    });
+
+    it('recorta notas válidas y elimina claves vacías o undefined en mediciones', () => {
+      const cleaned = normalizeMeasurementNotes({
+        id: 'm1',
+        notes: '  Buen control  ',
+        privateNotes: '   ',
+      });
+      expect(cleaned.notes).toBe('Buen control');
+      expect('privateNotes' in cleaned).toBe(false);
     });
   });
 });

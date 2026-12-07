@@ -48,3 +48,55 @@ export function validateNoteLength(
     length,
   };
 }
+
+/**
+ * Normaliza los campos de notas de un paciente (`notes` y `sharedNotes`),
+ * recortando extremos y omitiendo/eliminando las claves cuando quedan vacías.
+ */
+export function normalizePatientNotes<T extends { notes?: string; sharedNotes?: string }>(
+  patient: T
+): T {
+  const normalizedNotes = normalizeNote(patient.notes);
+  const normalizedSharedNotes = normalizeNote(patient.sharedNotes);
+  const next: T = { ...patient };
+
+  if (normalizedNotes !== undefined) {
+    next.notes = normalizedNotes;
+  } else {
+    delete next.notes;
+  }
+
+  if (normalizedSharedNotes !== undefined) {
+    next.sharedNotes = normalizedSharedNotes;
+  } else {
+    delete next.sharedNotes;
+  }
+
+  return next;
+}
+
+/**
+ * Normaliza los campos de notas de una medición (`notes` y `privateNotes`),
+ * recortando extremos y omitiendo/eliminando las claves cuando quedan vacías.
+ */
+export function normalizeMeasurementNotes<T extends { notes?: string; privateNotes?: string }>(
+  measurement: T
+): T {
+  const normalizedNotes = normalizeNote(measurement.notes);
+  const normalizedPrivateNotes = normalizeNote(measurement.privateNotes);
+  const next: T = { ...measurement };
+
+  if (normalizedNotes !== undefined) {
+    next.notes = normalizedNotes;
+  } else {
+    delete next.notes;
+  }
+
+  if (normalizedPrivateNotes !== undefined) {
+    next.privateNotes = normalizedPrivateNotes;
+  } else {
+    delete next.privateNotes;
+  }
+
+  return next;
+}
