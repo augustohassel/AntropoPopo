@@ -8,6 +8,8 @@ import {
   Calendar,
   Layers,
   Repeat,
+  Eye,
+  Lock,
 } from 'lucide-react';
 import { Patient, Takes, VariableKey } from '../../types';
 import {
@@ -27,6 +29,12 @@ import {
   sanitizeTakes,
 } from '../../utils/measurementEdit';
 import { saveMeasurementToDb } from '../../db';
+import {
+  normalizeNote,
+  PRIVATE_NOTE_MAX_LENGTH,
+  SHARED_NOTE_MAX_LENGTH,
+  validateNoteLength,
+} from '../../utils/notes';
 
 interface NewMeasurementStepperProps {
   patient: Patient;
@@ -47,6 +55,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
     new Date().toISOString().split('T')[0]
   );
   const [notes, setNotes] = useState('');
+  const [privateNotes, setPrivateNotes] = useState('');
   const [takes, setTakes] = useState<Takes>({});
   const [rawTakes, setRawTakes] = useState<
     Partial<Record<VariableKey, [string, string, string]>>
@@ -195,13 +204,28 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
     }
   };
 
+  const sharedNotesValidation = validateNoteLength(
+    notes,
+    SHARED_NOTE_MAX_LENGTH,
+    'Las notas visibles para el paciente'
+  );
+  const privateNotesValidation = validateNoteLength(
+    privateNotes,
+    PRIVATE_NOTE_MAX_LENGTH,
+    'Las notas privadas de la consulta'
+  );
+  const hasNoteErrors = !sharedNotesValidation.isValid || !privateNotesValidation.isValid;
+
   const handleSave = async () => {
+    if (hasNoteErrors || isSaving) return;
     setIsSaving(true);
     try {
       const cleanTakes = sanitizeTakes(takes);
       const finals = computeFinalsFromTakes(cleanTakes);
       const newId = `meas-${Date.now()}`;
       const now = Date.now();
+      const normalizedNotes = normalizeNote(notes);
+      const normalizedPrivateNotes = normalizeNote(privateNotes);
 
       await saveMeasurementToDb({
         id: newId,
@@ -210,7 +234,10 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
         protocol: 'ISAK_L1',
         takes: cleanTakes,
         finals,
-        notes: notes.trim(),
+        ...(normalizedNotes !== undefined ? { notes: normalizedNotes } : {}),
+        ...(normalizedPrivateNotes !== undefined
+          ? { privateNotes: normalizedPrivateNotes }
+          : {}),
         formulaVersion: 1,
         createdAt: now,
         updatedAt: now,
@@ -628,7 +655,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              disabled={isSaving || filledCount === 0}
+              disabled={isSaving || filledCount === 0 || hasNoteErrors}
               className="py-2.5 px-4 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 disabled:opacity-40 shadow-lg shadow-emerald-500/25"
             >
               {isSaving ? 'Guardando...' : 'Finalizar y Guardar'}
@@ -673,18 +700,83 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
         </div>
       )}
 
-      {/* Notas generales de la consulta */}
-      <div>
-        <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
-          Notas de la Consulta
-        </label>
-        <textarea
-          rows={2}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Comentarios sobre nutrición, entrenamiento o sensaciones del paciente..."
-          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand-500"
-        />
+      {/* Notas de la consulta: Visible para el paciente vs. Privada */}
+      <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 flex-wrap">
+              <Eye className="w-3.5 h-3.5 text-brand-500 dark:text-brand-400" />
+              <span>Notas de la Consulta</span>
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-brand-500/15 text-brand-700 dark:text-brand-300 border border-brand-500/25">
+                Visible para el paciente
+              </span>
+            </label>
+            <span
+              className={`text-[10px] font-mono shrink-0 ${
+                sharedNotesValidation.isValid
+                  ? 'text-slate-400 dark:text-slate-500'
+                  : 'text-rose-500 dark:text-rose-400 font-bold'
+              }`}
+            >
+              {sharedNotesValidation.length}/{SHARED_NOTE_MAX_LENGTH}
+            </span>
+          </div>
+          <textarea
+            rows={2}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Devolución para el paciente sobre nutrición, entrenamiento o próximos pasos..."
+            className={`w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none ${
+              sharedNotesValidation.isValid
+                ? 'border-slate-200 dark:border-slate-800 focus:border-brand-500'
+                : 'border-rose-500 focus:border-rose-500'
+            }`}
+          />
+          {!sharedNotesValidation.isValid && (
+            <p className="text-[11px] text-rose-500 dark:text-rose-400 mt-1 flex items-center gap-1">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>{sharedNotesValidation.error}</span>
+            </p>
+          )}
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 flex-wrap">
+              <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+              <span>Notas Privadas de la Medición</span>
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
+                Privada · solo profesional
+              </span>
+            </label>
+            <span
+              className={`text-[10px] font-mono shrink-0 ${
+                privateNotesValidation.isValid
+                  ? 'text-slate-400 dark:text-slate-500'
+                  : 'text-rose-500 dark:text-rose-400 font-bold'
+              }`}
+            >
+              {privateNotesValidation.length}/{PRIVATE_NOTE_MAX_LENGTH}
+            </span>
+          </div>
+          <textarea
+            rows={2}
+            value={privateNotes}
+            onChange={(e) => setPrivateNotes(e.target.value)}
+            placeholder="Observaciones clínicas internas de esta toma (nunca se comparten con el paciente)..."
+            className={`w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none ${
+              privateNotesValidation.isValid
+                ? 'border-slate-200 dark:border-slate-800 focus:border-brand-500'
+                : 'border-rose-500 focus:border-rose-500'
+            }`}
+          />
+          {!privateNotesValidation.isValid && (
+            <p className="text-[11px] text-rose-500 dark:text-rose-400 mt-1 flex items-center gap-1">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>{privateNotesValidation.error}</span>
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Botones de navegación ergonómicos y transiciones de pasada */}
@@ -734,7 +826,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={isSaving || filledCount === 0}
+                disabled={isSaving || filledCount === 0 || hasNoteErrors}
                 className="flex items-center justify-center gap-1 py-3 px-4 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 disabled:opacity-40 shadow-lg shadow-emerald-500/25 transition-all"
               >
                 <CheckCircle2 className="w-4 h-4" />
@@ -750,8 +842,8 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={isSaving}
-                className="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-all flex items-center justify-center gap-1.5"
+                disabled={isSaving || hasNoteErrors}
+                className="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 disabled:opacity-40 transition-all flex items-center justify-center gap-1.5"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>
@@ -769,8 +861,8 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={isSaving}
-                className="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-all flex items-center justify-center gap-1.5"
+                disabled={isSaving || hasNoteErrors}
+                className="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-40 transition-all flex items-center justify-center gap-1.5"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>
@@ -793,8 +885,8 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              disabled={isSaving}
-              className="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 font-semibold underline"
+              disabled={isSaving || hasNoteErrors}
+              className="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 disabled:opacity-40 font-semibold underline"
             >
               Guardar medición ahora ({filledCount} variables completadas)
             </button>
@@ -893,7 +985,7 @@ export const NewMeasurementStepper: React.FC<NewMeasurementStepperProps> = ({
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={isSaving}
+                disabled={isSaving || hasNoteErrors}
                 className="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-md shadow-emerald-500/20 disabled:opacity-40 transition-all flex items-center justify-center gap-1.5"
               >
                 <CheckCircle2 className="w-4 h-4" />
