@@ -17,6 +17,7 @@ import {
   IPatientReportRepository,
   normalizePatientEmail,
   RepositoryError,
+  sanitizePatientReportProjection,
 } from './antropo-repository.interface';
 import { normalizeFirestoreError, sanitizeForFirestore } from './firestore-antropo-repository';
 
@@ -51,7 +52,12 @@ export class FirestorePatientReportRepository implements IPatientReportRepositor
 
   private mapReportsSnapshot(snap: QuerySnapshot): PatientReportProjection[] {
     return snap.docs
-      .map((d) => ({ ...(d.data() as PatientReportProjection), id: d.id }))
+      .map((d) =>
+        sanitizePatientReportProjection({
+          ...(d.data() as PatientReportProjection),
+          id: d.id,
+        })
+      )
       .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
   }
 

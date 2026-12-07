@@ -281,4 +281,78 @@ describe('cloud-migration.service (fusión aditiva Dexie ↔ Firestore)', () => 
     const cloudSnap = await cloudRepo.getSnapshot();
     expect(cloudSnap.patients[0].email).toBeUndefined();
   });
+
+  it('respeta la eliminación local de notes y sharedNotes al fusionar un paciente más reciente', async () => {
+    const localRepo = createInMemoryRepo({
+      profile: { name: 'Lic. Ana', updatedAt: 1000 },
+      patients: [
+        {
+          id: 'p1',
+          name: 'Laura Gómez',
+          email: 'laura@mail.com',
+          sex: 'F',
+          birthDate: '1994-05-10',
+          isAthlete: true,
+          primaryFatMethod: 'WITHERS',
+          pin: '8492',
+          createdAt: 100,
+          updatedAt: 6000, // Más reciente que remoto -> borró ambas notas (claves ausentes)
+        },
+      ],
+      measurements: [
+        {
+          id: 'm1',
+          patientId: 'p1',
+          date: '2026-12-01',
+          protocol: 'ISAK_L1',
+          finals: { weight: 60, height: 168 },
+          formulaVersion: 1,
+          createdAt: 100,
+          updatedAt: 6000, // Más reciente que remoto -> borró notas
+        },
+      ],
+    });
+
+    const cloudRepo = createInMemoryRepo({
+      profile: { name: 'Lic. Ana', updatedAt: 1000 },
+      patients: [
+        {
+          id: 'p1',
+          name: 'Laura Gómez',
+          email: 'laura@mail.com',
+          sex: 'F',
+          birthDate: '1994-05-10',
+          isAthlete: true,
+          primaryFatMethod: 'WITHERS',
+          pin: '8492',
+          notes: 'Nota privada antigua',
+          sharedNotes: 'Pauta compartida antigua',
+          createdAt: 100,
+          updatedAt: 2000,
+        },
+      ],
+      measurements: [
+        {
+          id: 'm1',
+          patientId: 'p1',
+          date: '2026-12-01',
+          protocol: 'ISAK_L1',
+          finals: { weight: 60, height: 168 },
+          notes: 'Nota visible antigua',
+          privateNotes: 'Nota privada medición antigua',
+          formulaVersion: 1,
+          createdAt: 100,
+          updatedAt: 2000,
+        },
+      ],
+    });
+
+    await migrateAndSyncLocalDataToCloud(localRepo, cloudRepo);
+
+    const cloudSnap = await cloudRepo.getSnapshot();
+    expect(cloudSnap.patients[0].notes).toBeUndefined();
+    expect(cloudSnap.patients[0].sharedNotes).toBeUndefined();
+    expect(cloudSnap.measurements[0].notes).toBeUndefined();
+    expect(cloudSnap.measurements[0].privateNotes).toBeUndefined();
+  });
 });

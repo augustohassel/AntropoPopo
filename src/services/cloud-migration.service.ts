@@ -5,6 +5,7 @@ import {
   isValidEmail,
   normalizePatientEmail,
 } from '../db/repositories/antropo-repository.interface';
+import { normalizeNote } from '../utils/notes';
 
 export interface CloudMigrationResult {
   profileSynced: boolean;
@@ -103,11 +104,13 @@ export async function migrateAndSyncLocalDataToCloud(
     const existingById = mergedPatientsById.get(lp.id);
     if (existingById) {
       if ((lp.updatedAt ?? 0) > (existingById.updatedAt ?? 0)) {
-        // Respetar explícitamente la remoción de email si local es más reciente
+        // Respetar explícitamente la remoción de email y notas si local es más reciente
         const merged: Patient = {
           ...existingById,
           ...lp,
           email: lp.email,
+          notes: normalizeNote(lp.notes),
+          sharedNotes: normalizeNote(lp.sharedNotes),
         };
         mergedPatientsById.set(lp.id, merged);
         patientsToUpload.push(merged);
