@@ -15,6 +15,10 @@ import { PatientDashboard } from './features/patient/PatientDashboard';
 import { PatientPortalView } from './features/patient/PatientPortalView';
 import { ImportModal } from './features/patient/ImportModal';
 import { extractImportTokenFromHash } from './utils/crypto';
+import {
+  buildPatientPreviewData,
+  sanitizeSharedReportPayload,
+} from './db/repositories/antropo-repository.interface';
 
 const getSessionCacheKey = (token: string) => `antropopopo_shared_${token.slice(0, 32)}`;
 
@@ -51,7 +55,9 @@ const AppContent: React.FC = () => {
       if (token) {
         try {
           const cached = sessionStorage.getItem(getSessionCacheKey(token));
-          if (cached) return JSON.parse(cached) as SharedReportPayload;
+          if (cached) {
+            return sanitizeSharedReportPayload(JSON.parse(cached) as SharedReportPayload);
+          }
         } catch {
           // Ignorar errores de sessionStorage
         }
@@ -76,7 +82,11 @@ const AppContent: React.FC = () => {
         if (token) {
           try {
             const cached = sessionStorage.getItem(getSessionCacheKey(token));
-            setSharedReport(cached ? (JSON.parse(cached) as SharedReportPayload) : null);
+            setSharedReport(
+              cached
+                ? sanitizeSharedReportPayload(JSON.parse(cached) as SharedReportPayload)
+                : null
+            );
           } catch {
             setSharedReport(null);
           }
@@ -289,13 +299,9 @@ const AppContent: React.FC = () => {
 
     if (activeMeas && activePat) {
       const allMeas = (measurements ?? []).filter((m) => m.patientId === activePat.id);
-      // Sanitizar datos sensibles antes de previsualizar como paciente (sin PIN ni tomas crudas)
-      const sanitizedPatient = {
-        ...activePat,
-        pin: '',
-        notes: undefined,
-      };
-      const sanitizedMeasurements = allMeas.map(({ takes: _takes, ...rest }) => rest);
+      // Sanitizar datos sensibles antes de previsualizar como paciente (sin PIN, notas privadas ni tomas crudas)
+      const { patient: sanitizedPatient, measurements: sanitizedMeasurements } =
+        buildPatientPreviewData(activePat, allMeas, professional);
 
       return (
         <div className={APP_SHELL_CLASS}>

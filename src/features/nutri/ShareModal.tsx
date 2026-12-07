@@ -15,7 +15,10 @@ import {
 import { Measurement, Patient, ProfessionalProfile } from '../../types';
 import { createShareableLink } from '../../utils/crypto';
 import { useAuth } from '../../context/AuthContext';
-import { isValidEmail } from '../../db/repositories/antropo-repository.interface';
+import {
+  buildSharedReportPayload,
+  isValidEmail,
+} from '../../db/repositories/antropo-repository.interface';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -61,26 +64,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     const buildLegacyLink = async () => {
       setError(null);
       try {
-        const payload = {
-          patient: {
-            id: patient.id,
-            name: patient.name,
-            sex: patient.sex,
-            birthDate: patient.birthDate,
-            isAthlete: patient.isAthlete,
-            primaryFatMethod: patient.primaryFatMethod,
-          },
-          professional,
-          measurements: measurements.map((m) => ({
-            id: m.id,
-            date: m.date,
-            protocol: m.protocol,
-            finals: m.finals,
-            notes: m.notes,
-            formulaVersion: m.formulaVersion,
-          })),
-          exportedAt: new Date().toISOString(),
-        };
+        const payload = buildSharedReportPayload(patient, measurements, professional);
 
         const link = await createShareableLink(payload, patient.pin);
         if (!cancelled) {
