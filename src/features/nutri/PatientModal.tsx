@@ -7,6 +7,13 @@ import {
   isValidEmail,
   normalizePatientEmail,
 } from '../../db/repositories/antropo-repository.interface';
+import {
+  normalizeNote,
+  PRIVATE_NOTE_MAX_LENGTH,
+  SHARED_NOTE_MAX_LENGTH,
+  validateNoteLength,
+} from '../../utils/notes';
+import { NoteField } from '../../components/common/NoteField';
 
 interface PatientModalProps {
   isOpen: boolean;
@@ -31,6 +38,7 @@ export const PatientModal: React.FC<PatientModalProps> = ({
     patientToEdit?.primaryFatMethod ?? 'WITHERS'
   );
   const [pin, setPin] = useState(() => patientToEdit?.pin ?? generateRandomPin());
+  const [sharedNotes, setSharedNotes] = useState(patientToEdit?.sharedNotes ?? '');
   const [notes, setNotes] = useState(patientToEdit?.notes ?? '');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -44,15 +52,28 @@ export const PatientModal: React.FC<PatientModalProps> = ({
       setIsAthlete(patientToEdit?.isAthlete ?? true);
       setPrimaryFatMethod(patientToEdit?.primaryFatMethod ?? 'WITHERS');
       setPin(patientToEdit?.pin ?? generateRandomPin());
+      setSharedNotes(patientToEdit?.sharedNotes ?? '');
       setNotes(patientToEdit?.notes ?? '');
     }
   }, [isOpen, patientToEdit]);
 
   if (!isOpen) return null;
 
+  const sharedNotesValidation = validateNoteLength(
+    sharedNotes,
+    SHARED_NOTE_MAX_LENGTH,
+    'Las pautas para el paciente'
+  );
+  const privateNotesValidation = validateNoteLength(
+    notes,
+    PRIVATE_NOTE_MAX_LENGTH,
+    'Las notas privadas'
+  );
+  const hasNoteErrors = !sharedNotesValidation.isValid || !privateNotesValidation.isValid;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || hasNoteErrors) return;
 
     const trimmedEmail = email.trim();
     if (trimmedEmail && !isValidEmail(trimmedEmail)) {
@@ -64,6 +85,8 @@ export const PatientModal: React.FC<PatientModalProps> = ({
     setIsSubmitting(true);
     try {
       const normalizedEmail = normalizePatientEmail(trimmedEmail);
+      const normalizedShared = normalizeNote(sharedNotes);
+      const normalizedPrivate = normalizeNote(notes);
       await onSave({
         id: patientToEdit?.id ?? `patient-${Date.now()}`,
         name: name.trim(),
@@ -73,7 +96,8 @@ export const PatientModal: React.FC<PatientModalProps> = ({
         isAthlete,
         primaryFatMethod,
         pin: pin.trim() || generateRandomPin(),
-        notes: notes.trim(),
+        ...(normalizedShared !== undefined ? { sharedNotes: normalizedShared } : {}),
+        ...(normalizedPrivate !== undefined ? { notes: normalizedPrivate } : {}),
       });
       onClose();
     } finally {
@@ -235,16 +259,24 @@ export const PatientModal: React.FC<PatientModalProps> = ({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Notas u Observaciones
-            </label>
-            <textarea
-              rows={2}
+          <div className="space-y-3 pt-1">
+            <NoteField
+              visibility="shared"
+              label="Pautas / Notas Generales"
+              value={sharedNotes}
+              onChange={setSharedNotes}
+              maxLength={SHARED_NOTE_MAX_LENGTH}
+              validation={sharedNotesValidation}
+              placeholder="Objetivos de la etapa, recomendaciones generales, avisos..."
+            />
+            <NoteField
+              visibility="private"
+              label="Notas Privadas del Consultorio"
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Objetivos nutricionales, lesiones, etc."
-              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-xs focus:outline-none focus:border-brand-500"
+              onChange={setNotes}
+              maxLength={PRIVATE_NOTE_MAX_LENGTH}
+              validation={privateNotesValidation}
+              placeholder="Observaciones internas, lesiones, recordatorios clínicos (no visibles para el paciente)..."
             />
           </div>
 
@@ -258,8 +290,8 @@ export const PatientModal: React.FC<PatientModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-brand-500 text-slate-950 hover:bg-brand-400 shadow-lg shadow-brand-500/25 transition-all"
+              disabled={isSubmitting || hasNoteErrors}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-brand-500 text-slate-950 hover:bg-brand-400 disabled:opacity-40 shadow-lg shadow-brand-500/25 transition-all"
             >
               {patientToEdit ? 'Guardar Cambios' : 'Crear Paciente'}
             </button>

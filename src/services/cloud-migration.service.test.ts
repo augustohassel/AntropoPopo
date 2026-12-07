@@ -281,4 +281,131 @@ describe('cloud-migration.service (fusión aditiva Dexie ↔ Firestore)', () => 
     const cloudSnap = await cloudRepo.getSnapshot();
     expect(cloudSnap.patients[0].email).toBeUndefined();
   });
+
+  it('respeta la eliminación local de notes y sharedNotes al fusionar un paciente más reciente', async () => {
+    const localRepo = createInMemoryRepo({
+      profile: { name: 'Lic. Ana', updatedAt: 1000 },
+      patients: [
+        {
+          id: 'p1',
+          name: 'Laura Gómez',
+          email: 'laura@mail.com',
+          sex: 'F',
+          birthDate: '1994-05-10',
+          isAthlete: true,
+          primaryFatMethod: 'WITHERS',
+          pin: '8492',
+          createdAt: 100,
+          updatedAt: 6000, // Más reciente que remoto -> borró ambas notas (claves ausentes)
+        },
+      ],
+      measurements: [
+        {
+          id: 'm1',
+          patientId: 'p1',
+          date: '2026-12-01',
+          protocol: 'ISAK_L1',
+          finals: { weight: 60, height: 168 },
+          formulaVersion: 1,
+          createdAt: 100,
+          updatedAt: 6000, // Más reciente que remoto -> borró notas
+        },
+      ],
+    });
+
+    const cloudRepo = createInMemoryRepo({
+      profile: { name: 'Lic. Ana', updatedAt: 1000 },
+      patients: [
+        {
+          id: 'p1',
+          name: 'Laura Gómez',
+          email: 'laura@mail.com',
+          sex: 'F',
+          birthDate: '1994-05-10',
+          isAthlete: true,
+          primaryFatMethod: 'WITHERS',
+          pin: '8492',
+          notes: 'Nota privada antigua',
+          sharedNotes: 'Pauta compartida antigua',
+          createdAt: 100,
+          updatedAt: 2000,
+        },
+      ],
+      measurements: [
+        {
+          id: 'm1',
+          patientId: 'p1',
+          date: '2026-12-01',
+          protocol: 'ISAK_L1',
+          finals: { weight: 60, height: 168 },
+          notes: 'Nota visible antigua',
+          privateNotes: 'Nota privada medición antigua',
+          formulaVersion: 1,
+          createdAt: 100,
+          updatedAt: 2000,
+        },
+      ],
+    });
+
+    await migrateAndSyncLocalDataToCloud(localRepo, cloudRepo);
+
+    const cloudSnap = await cloudRepo.getSnapshot();
+    expect(cloudSnap.patients[0].notes).toBeUndefined();
+    expect('notes' in cloudSnap.patients[0]).toBe(false);
+    expect(cloudSnap.patients[0].sharedNotes).toBeUndefined();
+    expect('sharedNotes' in cloudSnap.patients[0]).toBe(false);
+    expect(cloudSnap.measurements[0].notes).toBeUndefined();
+    expect(cloudSnap.measurements[0].privateNotes).toBeUndefined();
+  });
+
+  it('enriquece notes y sharedNotes faltantes al fusionar por huella demográfica sin sobrescribir las existentes en nube', async () => {
+    const localRepo = createInMemoryRepo({
+      profile: { name: 'Lic. Ana', updatedAt: 1000 },
+      patients: [
+        {
+          id: 'local-fp-id',
+          name: 'Martín Silva',
+          sex: 'M',
+          birthDate: '1992-07-15',
+          isAthlete: true,
+          primaryFatMethod: 'WITHERS',
+          pin: '5511',
+          notes: 'Nota privada local a conservar',
+          sharedNotes: 'Pauta local que no debe pisar la remota',
+          createdAt: 100,
+          updatedAt: 500,
+        },
+      ],
+      measurements: [],
+    });
+
+    const cloudRepo = createInMemoryRepo({
+      profile: { name: 'Lic. Ana', updatedAt: 1000 },
+      patients: [
+        {
+          id: 'remote-fp-id',
+          name: 'Martín Silva',
+          email: 'martin@mail.com',
+          sex: 'M',
+          birthDate: '1992-07-15',
+          isAthlete: true,
+          primaryFatMethod: 'WITHERS',
+          pin: '9911',
+          sharedNotes: 'Pauta ya cargada en la nube',
+          createdAt: 100,
+          updatedAt: 300,
+        },
+      ],
+      measurements: [],
+    });
+
+    const result = await migrateAndSyncLocalDataToCloud(localRepo, cloudRepo);
+
+    expect(result.patientsUploaded).toBe(1);
+    const cloudSnap = await cloudRepo.getSnapshot();
+    expect(cloudSnap.patients).toHaveLength(1);
+    expect(cloudSnap.patients[0].id).toBe('remote-fp-id');
+    expect(cloudSnap.patients[0].notes).toBe('Nota privada local a conservar');
+    expect(cloudSnap.patients[0].sharedNotes).toBe('Pauta ya cargada en la nube');
+  });
 });

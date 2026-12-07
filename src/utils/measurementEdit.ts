@@ -1,5 +1,6 @@
 import { Finals, Measurement, Takes, VariableKey } from '../types';
 import { computeFinalsFromTakes } from './calculator';
+import { normalizeNote } from './notes';
 
 export interface DateValidationResult {
   isValid: boolean;
@@ -143,11 +144,12 @@ export function prepareUpdatedMeasurement(params: {
   original: Measurement;
   date: string;
   notes?: string;
+  privateNotes?: string;
   takes?: Partial<Record<VariableKey, (number | undefined)[]>>;
   finals?: Finals;
   now?: number;
 }): Measurement {
-  const { original, date, notes, takes, finals, now = Date.now() } = params;
+  const { original, date, notes, privateNotes, takes, finals, now = Date.now() } = params;
 
   const hasTakes = takes !== undefined && Object.keys(takes).length > 0;
 
@@ -163,12 +165,29 @@ export function prepareUpdatedMeasurement(params: {
     resolvedFinals = { ...original.finals };
   }
 
-  return {
+  const resolvedNotes = 'notes' in params ? normalizeNote(notes) : normalizeNote(original.notes);
+  const resolvedPrivateNotes =
+    'privateNotes' in params ? normalizeNote(privateNotes) : normalizeNote(original.privateNotes);
+
+  const next: Measurement = {
     ...original,
     date,
-    notes: notes?.trim() || '',
     takes: cleanTakes,
     finals: resolvedFinals,
     updatedAt: now,
   };
+
+  if (resolvedNotes !== undefined) {
+    next.notes = resolvedNotes;
+  } else {
+    delete next.notes;
+  }
+
+  if (resolvedPrivateNotes !== undefined) {
+    next.privateNotes = resolvedPrivateNotes;
+  } else {
+    delete next.privateNotes;
+  }
+
+  return next;
 }

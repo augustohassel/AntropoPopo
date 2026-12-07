@@ -23,6 +23,10 @@ service cloud.firestore {
         && request.resource.data.patientEmail == request.resource.data.patientEmail.lower()
         && request.resource.data.patient is map
         && !('pin' in request.resource.data.patient)
+        && !('notes' in request.resource.data.patient)
+        && (!('sharedNotes' in request.resource.data.patient)
+          || (request.resource.data.patient.sharedNotes is string
+            && request.resource.data.patient.sharedNotes.size() <= 1000))
         && isOwnedReportId(reportId);
     }
 
@@ -33,7 +37,7 @@ service cloud.firestore {
     }
 
     // 2. Proyecciones de informes de solo lectura para pacientes autenticados con Google:
-    // ID determinístico: {nutritionistUid}_{patientId} (sin tomas crudas 'takes' ni 'pin').
+    // ID determinístico: {nutritionistUid}_{patientId} (sin tomas crudas 'takes', 'pin' ni notas privadas 'notes').
     match /patientReports/{reportId} {
       // Permite al dueño consultar existencia (resource == null) sin recibir permission-denied
       allow get: if isAuthenticated()

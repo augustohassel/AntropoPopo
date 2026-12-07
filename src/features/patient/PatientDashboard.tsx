@@ -31,6 +31,7 @@ import {
   formatSomatotypeCategoryNote,
   getSomatotypeCategoryExplanation,
 } from '../../domain/indicatorHelp';
+import { normalizeNote } from '../../utils/notes';
 
 interface PatientDashboardProps {
   patient: Patient;
@@ -67,19 +68,36 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
   });
 
   const [activeHelp, setActiveHelp] = useState<IndicatorHelpTrigger | null>(null);
+  const patientSharedNotes = normalizeNote(patient.sharedNotes);
+  const sharedNotesCard = patientSharedNotes ? (
+    <div className="glass-panel p-4 rounded-2xl border border-brand-500/25 bg-brand-500/5 space-y-1.5 text-xs">
+      <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300 flex items-center gap-1.5">
+        <FileText className="w-3.5 h-3.5 text-brand-500 dark:text-brand-400" />
+        <span>Pautas y Notas del Profesional</span>
+      </span>
+      <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
+        {patientSharedNotes}
+      </p>
+    </div>
+  ) : null;
 
   if (newestFirst.length === 0) {
     return (
-      <div className="p-8 text-center glass-panel rounded-2xl border border-slate-200 dark:border-slate-800 m-4">
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          No hay mediciones registradas para {patient.name}.
-        </p>
+      <div className="px-3 pt-4 pb-32 sm:px-6 sm:pt-6 lg:pb-12 space-y-4 w-full animate-fade-up">
+        <div className="p-8 text-center glass-panel rounded-2xl border border-slate-200 dark:border-slate-800">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            No hay mediciones registradas para {patient.name}.
+          </p>
+        </div>
+
+        {sharedNotesCard}
       </div>
     );
   }
 
   const currentMeasurement =
     newestFirst.find((m) => m.id === selectedMeasId) ?? newestFirst[0];
+  const measurementNotes = normalizeNote(currentMeasurement.notes);
 
   const { previous: previousMeasurement, index: controlIndex, total: totalControls } =
     getPreviousMeasurement(chronological, currentMeasurement.id);
@@ -378,16 +396,19 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
               />
 
               {/* Notas de la consulta */}
-              {currentMeasurement.notes && (
+              {measurementNotes && (
                 <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                     Notas de la Consulta
                   </span>
-                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
-                    {currentMeasurement.notes}
+                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
+                    {measurementNotes}
                   </p>
                 </div>
               )}
+
+              {/* Pautas / Notas generales del profesional para el paciente */}
+              {sharedNotesCard}
 
               {/* Profesional evaluador */}
               {evaluator && (

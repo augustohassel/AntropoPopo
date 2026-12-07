@@ -9,6 +9,7 @@ import {
 } from './repositories/antropo-repository.interface';
 import { DexieAntropoRepository } from './repositories/dexie-antropo-repository';
 import { CSV_HEADERS } from '../utils/csv';
+import { normalizeMeasurementNotes, normalizePatientNotes } from '../utils/notes';
 
 export interface SettingEntry {
   key: string;
@@ -199,11 +200,11 @@ export async function savePatientToDb(
   patient: Patient,
   options?: { skipCloudSync?: boolean }
 ): Promise<Patient> {
-  const normalized: Patient = {
+  const normalized: Patient = normalizePatientNotes({
     ...patient,
     email: normalizePatientEmail(patient.email),
     updatedAt: Date.now(),
-  };
+  });
 
   const saved = await localRepository.savePatient(normalized);
 
@@ -248,10 +249,10 @@ export async function saveMeasurementToDb(
   measurement: Measurement,
   options?: { skipCloudSync?: boolean }
 ): Promise<Measurement> {
-  const canonical: Measurement = {
+  const canonical: Measurement = normalizeMeasurementNotes({
     ...measurement,
     updatedAt: Date.now(),
-  };
+  });
   const saved = await localRepository.saveMeasurement(canonical);
 
   if (!options?.skipCloudSync && activeCloudRepo) {
@@ -355,17 +356,20 @@ export async function importMeasurementsBatch(
   newPatients: Patient[],
   newMeasurements: Measurement[]
 ): Promise<void> {
-  const normalizedPatients = newPatients.map((p) => ({
-    ...p,
-    email: normalizePatientEmail(p.email),
-  }));
+  const normalizedPatients = newPatients.map((p) =>
+    normalizePatientNotes({
+      ...p,
+      email: normalizePatientEmail(p.email),
+    })
+  );
+  const normalizedMeasurements = newMeasurements.map((m) => normalizeMeasurementNotes(m));
 
   await db.transaction('rw', db.patients, db.measurements, async () => {
     if (normalizedPatients.length > 0) {
       await db.patients.bulkPut(normalizedPatients);
     }
-    if (newMeasurements.length > 0) {
-      await db.measurements.bulkPut(newMeasurements);
+    if (normalizedMeasurements.length > 0) {
+      await db.measurements.bulkPut(normalizedMeasurements);
     }
   });
 
@@ -375,12 +379,12 @@ export async function importMeasurementsBatch(
       if (normalizedPatients.length > 0) {
         await cloud.bulkSavePatients(normalizedPatients);
       }
-      if (newMeasurements.length > 0) {
-        await cloud.bulkSaveMeasurements(newMeasurements);
+      if (normalizedMeasurements.length > 0) {
+        await cloud.bulkSaveMeasurements(normalizedMeasurements);
       }
       const affectedIds = new Set<string>([
         ...normalizedPatients.map((p) => p.id),
-        ...newMeasurements.map((m) => m.patientId),
+        ...normalizedMeasurements.map((m) => m.patientId),
       ]);
       for (const pid of affectedIds) {
         await syncPatientReportForPatientId(pid);
@@ -401,16 +405,19 @@ export async function importBackup(
       throw new Error('Formato de backup inválido.');
     }
 
-    const normalizedPatients = data.patients.map((p) => ({
-      ...p,
-      email: normalizePatientEmail(p.email),
-    }));
+    const normalizedPatients = data.patients.map((p) =>
+      normalizePatientNotes({
+        ...p,
+        email: normalizePatientEmail(p.email),
+      })
+    );
+    const normalizedMeasurements = data.measurements.map((m) => normalizeMeasurementNotes(m));
 
     await db.transaction('rw', db.patients, db.measurements, db.settings, async () => {
       await db.patients.clear();
       await db.measurements.clear();
       await db.patients.bulkAdd(normalizedPatients);
-      await db.measurements.bulkAdd(data.measurements);
+      await db.measurements.bulkAdd(normalizedMeasurements);
       if (data.professional) {
         await db.settings.put({
           key: PROFESSIONAL_KEY,
@@ -432,8 +439,8 @@ export async function importBackup(
         if (normalizedPatients.length > 0) {
           await cloud.bulkSavePatients(normalizedPatients);
         }
-        if (data.measurements.length > 0) {
-          await cloud.bulkSaveMeasurements(data.measurements);
+        if (normalizedMeasurements.length > 0) {
+          await cloud.bulkSaveMeasurements(normalizedMeasurements);
         }
         for (const p of normalizedPatients) {
           if (p.email && isValidEmail(p.email)) {
@@ -445,7 +452,7 @@ export async function importBackup(
 
     return {
       success: true,
-      message: `Se importaron ${normalizedPatients.length} pacientes y ${data.measurements.length} mediciones.`,
+      message: `Se importaron ${normalizedPatients.length} pacientes y ${normalizedMeasurements.length} mediciones.`,
     };
   } catch (err) {
     return {

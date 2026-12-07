@@ -4,7 +4,6 @@ import {
   X,
   Pencil,
   Calendar,
-  FileText,
   AlertTriangle,
   Check,
   Layers,
@@ -32,6 +31,12 @@ import {
   validateVariableValue,
 } from '../../utils/measurementEdit';
 import { saveMeasurementToDb } from '../../db';
+import {
+  PRIVATE_NOTE_MAX_LENGTH,
+  SHARED_NOTE_MAX_LENGTH,
+  validateNoteLength,
+} from '../../utils/notes';
+import { NoteField } from '../../components/common/NoteField';
 
 interface EditMeasurementModalProps {
   isOpen: boolean;
@@ -59,6 +64,7 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
 
   const [date, setDate] = useState(measurement.date);
   const [notes, setNotes] = useState(measurement.notes ?? '');
+  const [privateNotes, setPrivateNotes] = useState(measurement.privateNotes ?? '');
   const [activeTab, setActiveTab] = useState<TabType>('all');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -95,6 +101,7 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
     if (isOpen) {
       setDate(measurement.date);
       setNotes(measurement.notes ?? '');
+      setPrivateNotes(measurement.privateNotes ?? '');
       setActiveTab('all');
 
       const nextTakes: Partial<Record<VariableKey, [string, string, string]>> = {};
@@ -157,8 +164,22 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
     }
   }
 
+  const notesValidation = validateNoteLength(
+    notes,
+    SHARED_NOTE_MAX_LENGTH,
+    'Las notas para el paciente'
+  );
+  const privateNotesValidation = validateNoteLength(
+    privateNotes,
+    PRIVATE_NOTE_MAX_LENGTH,
+    'Las notas privadas'
+  );
+
   const hasErrors =
-    !dateValidation.isValid || Object.values(variableErrors).some((err) => !!err);
+    !dateValidation.isValid ||
+    !notesValidation.isValid ||
+    !privateNotesValidation.isValid ||
+    Object.values(variableErrors).some((err) => !!err);
 
   const handleTakeChange = (
     key: VariableKey,
@@ -209,6 +230,7 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
           original: measurement,
           date,
           notes,
+          privateNotes,
           takes: numericTakes,
         });
       } else {
@@ -224,6 +246,7 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
           original: measurement,
           date,
           notes,
+          privateNotes,
           finals: numericFinals,
         });
       }
@@ -273,44 +296,57 @@ export const EditMeasurementModal: React.FC<EditMeasurementModalProps> = ({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {/* Sección 1: Fecha y Notas */}
           <div className="glass-panel p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 mb-1">
-                  <Calendar className="w-3.5 h-3.5 text-brand-400" />
-                  <span>Fecha de Medición</span>
-                </label>
-                <input
-                  type="date"
-                  value={date}
-                  max={todayStr}
-                  min={patient.birthDate}
-                  onChange={(e) => setDate(e.target.value)}
-                  className={`w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border text-xs text-slate-900 dark:text-white focus:outline-none transition-colors ${
-                    dateValidation.isValid
-                      ? 'border-slate-200 dark:border-slate-800 focus:border-brand-500'
-                      : 'border-rose-500 focus:border-rose-500'
-                  }`}
-                />
-                {!dateValidation.isValid && (
-                  <span className="text-[10px] text-rose-500 dark:text-rose-400 font-medium block mt-1">
-                    {dateValidation.error}
-                  </span>
-                )}
-              </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 mb-1">
+                <Calendar className="w-3.5 h-3.5 text-brand-400" />
+                <span>Fecha de Medición</span>
+              </label>
+              <input
+                type="date"
+                value={date}
+                max={todayStr}
+                min={patient.birthDate}
+                onChange={(e) => setDate(e.target.value)}
+                className={`w-full sm:max-w-xs px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border text-xs text-slate-900 dark:text-white focus:outline-none transition-colors ${
+                  dateValidation.isValid
+                    ? 'border-slate-200 dark:border-slate-800 focus:border-brand-500'
+                    : 'border-rose-500 focus:border-rose-500'
+                }`}
+              />
+              {!dateValidation.isValid && (
+                <span className="text-[10px] text-rose-500 dark:text-rose-400 font-medium block mt-1">
+                  {dateValidation.error}
+                </span>
+              )}
+            </div>
 
-              <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 mb-1">
-                  <FileText className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                  <span>Notas de la Consulta (Opcional)</span>
-                </label>
-                <textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Observaciones clínicas, cambios de dieta o entrenamiento..."
-                  className="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-brand-500 transition-colors resize-none"
-                />
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <NoteField
+                visibility="shared"
+                label="Notas de la Consulta"
+                badgeLabel="Visible"
+                compact
+                rows={3}
+                value={notes}
+                onChange={setNotes}
+                maxLength={SHARED_NOTE_MAX_LENGTH}
+                validation={notesValidation}
+                placeholder="Devolución visible para el paciente sobre nutrición, entrenamiento..."
+                textareaClassName="bg-slate-50 dark:bg-slate-950 py-1.5"
+              />
+              <NoteField
+                visibility="private"
+                label="Notas Privadas"
+                badgeLabel="Solo profesional"
+                compact
+                rows={3}
+                value={privateNotes}
+                onChange={setPrivateNotes}
+                maxLength={PRIVATE_NOTE_MAX_LENGTH}
+                validation={privateNotesValidation}
+                placeholder="Observaciones clínicas internas de esta toma (nunca visibles para el paciente)..."
+                textareaClassName="bg-slate-50 dark:bg-slate-950 py-1.5"
+              />
             </div>
           </div>
 

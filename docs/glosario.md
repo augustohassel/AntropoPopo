@@ -93,7 +93,7 @@ Este documento registra la jerga funcional, entidades de negocio y conceptos ant
 ### Portal Autenticado del Paciente y Proyección de Informe (`patientReports`)
 - **Definición**: Vista en solo lectura a la que accede el paciente al iniciar sesión con su cuenta de Google en modo **Paciente**. Consume documentos sanitizados almacenados en la colección `/patientReports/{nutritionistUid}_{patientId}`, generados y actualizados automáticamente por el profesional autenticado cuando la ficha del paciente posee un correo electrónico (`email`) válido.
 - **Alcance / Propósito**: Ofrece al paciente su Resumen con variables ISAK medidas, Somatocarta interactiva y Evolución temporal siempre actualizados tras cada consulta, sin depender del reenvío manual de enlaces y soportando consultas de múltiples profesionales. Al eliminar el paciente o quitar su correo de la ficha, la proyección se elimina automáticamente revocando el acceso.
-- **Lo que NO es**: No expone tomas crudas ISAK (`takes`), PIN de cifrado ni datos de otros pacientes del profesional; las reglas de seguridad de Firestore validan `email_verified` y coincidencia exacta con el correo normalizado en minúsculas.
+- **Lo que NO es**: No expone tomas crudas ISAK (`takes`), PIN de cifrado, notas privadas del profesional ni datos de otros pacientes; las reglas de seguridad de Firestore validan `email_verified` y coincidencia exacta con el correo normalizado en minúsculas.
 
 ### Enlace Compartido Cifrado Legado (`#import=...`) y Vista Efímera
 - **Definición**: URL autocontenida generada por el nutricionista cuyo fragmento hash (`#`) transporta los datos del paciente, del profesional evaluador y el historial de valores finales cifrados con **AES-GCM (Web Crypto API)** mediante una clave derivada del PIN de 4 dígitos del paciente (PBKDF2). Al abrirla, se desbloquea en memoria y `sessionStorage` sin escribir en `IndexedDB`.
@@ -115,6 +115,9 @@ Este documento registra la jerga funcional, entidades de negocio y conceptos ant
 - **Alcance / Propósito**: Permite enmendar errores de tipeo o corregir fechas sin tener que eliminar y recargar la consulta completa, manteniendo intacta la consistencia de rangos ISAK (`min`/`max`), cronología de nacimiento y actualización reactiva de la somatocarta y métricas corporales.
 - **Lo que NO es**: No está disponible en la vista web efímera del paciente (`#import=...`), la cual permanece estrictamente en solo lectura.
 
-
-
-
+### Notas del Profesional (Privadas vs. Visibles para el Paciente)
+- **Definición**: Comentarios de texto plano que el nutricionista puede asociar tanto a la **ficha general del paciente** como a cada **medición individual**, clasificados explícitamente en dos niveles de visibilidad:
+  - **Notas Visibles para el Paciente**: Pautas generales, objetivos de etapa, avisos o devoluciones de una consulta diseñadas para que el paciente las lea en todos sus canales de consulta (Portal Google, enlace cifrado `#import=` y vista previa).
+  - **Notas Privadas (Solo Profesional)**: Observaciones clínicas internas del consultorio (tanto generales de la ficha como puntuales de una medición) almacenadas únicamente en el espacio privado del profesional y excluidas estrictamente de cualquier proyección o enlace dirigido al paciente.
+- **Alcance / Propósito**: Permite al profesional comunicar recomendaciones y seguimiento claros al paciente sin riesgo de filtrar anotaciones internas, manteniendo límites acotados de longitud y renderizado estrictamente en texto plano seguro.
+- **Lo que NO es**: No es un canal de chat bidireccional ni permite respuestas del paciente; tampoco admite formato enriquecido (HTML/Markdown) ni archivos adjuntos.

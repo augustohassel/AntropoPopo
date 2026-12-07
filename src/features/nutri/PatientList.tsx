@@ -16,6 +16,8 @@ import {
   Pencil,
   Trash2,
   Mail,
+  Eye,
+  Lock,
 } from 'lucide-react';
 import { db, deletePatientFromDb, savePatientToDb } from '../../db';
 import { Patient } from '../../types';
@@ -26,6 +28,7 @@ import {
   formatMeasurementDateLabel,
   sortMeasurementsChronological,
 } from '../../utils/calculator';
+import { normalizeNote } from '../../utils/notes';
 
 interface PatientListProps {
   onSelectPatient: (patientId: string) => void;
@@ -236,6 +239,24 @@ export const PatientList: React.FC<PatientListProps> = ({
                           <span className="truncate">{patient.email}</span>
                         </span>
                       )}
+                      {normalizeNote(patient.sharedNotes) && (
+                        <span
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-300 border border-brand-500/20"
+                          title="Tiene pautas visibles para el paciente"
+                        >
+                          <Eye className="w-2.5 h-2.5 shrink-0" />
+                          <span>Pautas</span>
+                        </span>
+                      )}
+                      {normalizeNote(patient.notes) && (
+                        <span
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
+                          title="Tiene notas privadas del profesional"
+                        >
+                          <Lock className="w-2.5 h-2.5 shrink-0" />
+                          <span>Privada</span>
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -246,7 +267,7 @@ export const PatientList: React.FC<PatientListProps> = ({
                         e.stopPropagation();
                         handleOpenEditModal(patient);
                       }}
-                      title="Editar datos y email del paciente"
+                      title="Editar datos, email y notas del paciente"
                       aria-label={`Editar paciente ${patient.name}`}
                       className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-amber-500 dark:hover:text-amber-400 hover:bg-amber-400/10 transition-colors"
                     >
