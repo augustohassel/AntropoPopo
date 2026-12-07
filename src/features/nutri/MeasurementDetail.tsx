@@ -52,6 +52,43 @@ import {
 const SECONDARY_ACTION_BTN_CLASS =
   'flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-slate-100/85 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700/60 font-semibold text-xs hover:bg-slate-200 dark:hover:bg-slate-700 transition-all whitespace-nowrap shrink-0';
 
+const NotePairDisplay: React.FC<{
+  visibleNote?: string;
+  privateNote?: string;
+  emptyText: string;
+}> = ({ visibleNote, privateNote, emptyText }) => {
+  if (!visibleNote && !privateNote) {
+    return <p className="text-slate-400 dark:text-slate-500 italic">{emptyText}</p>;
+  }
+
+  return (
+    <div className="space-y-2.5">
+      {visibleNote && (
+        <div className="p-3 rounded-xl bg-brand-500/5 border border-brand-500/20 space-y-1">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand-700 dark:text-brand-300">
+            <Eye className="w-3 h-3" />
+            <span>Visible para el paciente</span>
+          </span>
+          <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
+            {visibleNote}
+          </p>
+        </div>
+      )}
+      {privateNote && (
+        <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/25 space-y-1">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+            <Lock className="w-3 h-3" />
+            <span>Privada · solo profesional</span>
+          </span>
+          <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
+            {privateNote}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
+
 interface FatMethodComparisonCardProps {
   title: string;
   result: FatResult;
@@ -629,36 +666,11 @@ export const MeasurementDetail: React.FC<MeasurementDetailProps> = ({
                   </button>
                 </div>
 
-                {!measVisibleNotes && !measPrivateNotes ? (
-                  <p className="text-slate-400 dark:text-slate-500 italic">
-                    Sin notas cargadas para esta medición.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {measVisibleNotes && (
-                      <div className="p-3 rounded-xl bg-brand-500/5 border border-brand-500/20 space-y-1">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand-700 dark:text-brand-300">
-                          <Eye className="w-3 h-3" />
-                          <span>Visible para el paciente</span>
-                        </span>
-                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
-                          {measVisibleNotes}
-                        </p>
-                      </div>
-                    )}
-                    {measPrivateNotes && (
-                      <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/25 space-y-1">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
-                          <Lock className="w-3 h-3" />
-                          <span>Privada · solo profesional</span>
-                        </span>
-                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
-                          {measPrivateNotes}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
+                <NotePairDisplay
+                  visibleNote={measVisibleNotes}
+                  privateNote={measPrivateNotes}
+                  emptyText="Sin notas cargadas para esta medición."
+                />
               </div>
 
               {/* Notas Generales del Paciente (con edición inline directa durante la consulta) */}
@@ -787,35 +799,12 @@ export const MeasurementDetail: React.FC<MeasurementDetailProps> = ({
                       </button>
                     </div>
                   </div>
-                ) : !patientVisibleNotes && !patientPrivateNotes ? (
-                  <p className="text-slate-400 dark:text-slate-500 italic">
-                    Sin pautas generales ni notas privadas cargadas para este paciente.
-                  </p>
                 ) : (
-                  <div className="space-y-2.5">
-                    {patientVisibleNotes && (
-                      <div className="p-3 rounded-xl bg-brand-500/5 border border-brand-500/20 space-y-1">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand-700 dark:text-brand-300">
-                          <Eye className="w-3 h-3" />
-                          <span>Visible para el paciente</span>
-                        </span>
-                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
-                          {patientVisibleNotes}
-                        </p>
-                      </div>
-                    )}
-                    {patientPrivateNotes && (
-                      <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/25 space-y-1">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
-                          <Lock className="w-3 h-3" />
-                          <span>Privada · solo profesional</span>
-                        </span>
-                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
-                          {patientPrivateNotes}
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                  <NotePairDisplay
+                    visibleNote={patientVisibleNotes}
+                    privateNote={patientPrivateNotes}
+                    emptyText="Sin pautas generales ni notas privadas cargadas para este paciente."
+                  />
                 )}
               </div>
             </div>

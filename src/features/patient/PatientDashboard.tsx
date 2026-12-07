@@ -69,6 +69,17 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
 
   const [activeHelp, setActiveHelp] = useState<IndicatorHelpTrigger | null>(null);
   const patientSharedNotes = normalizeNote(patient.sharedNotes);
+  const sharedNotesCard = patientSharedNotes ? (
+    <div className="glass-panel p-4 rounded-2xl border border-brand-500/25 bg-brand-500/5 space-y-1.5 text-xs">
+      <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300 flex items-center gap-1.5">
+        <FileText className="w-3.5 h-3.5 text-brand-500 dark:text-brand-400" />
+        <span>Pautas y Notas del Profesional</span>
+      </span>
+      <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
+        {patientSharedNotes}
+      </p>
+    </div>
+  ) : null;
 
   if (newestFirst.length === 0) {
     return (
@@ -79,17 +90,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
           </p>
         </div>
 
-        {patientSharedNotes && (
-          <div className="glass-panel p-4 rounded-2xl border border-brand-500/25 bg-brand-500/5 space-y-1.5 text-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-brand-500 dark:text-brand-400" />
-              <span>Pautas y Notas del Profesional</span>
-            </span>
-            <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
-              {patientSharedNotes}
-            </p>
-          </div>
-        )}
+        {sharedNotesCard}
       </div>
     );
   }
@@ -407,17 +408,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
               )}
 
               {/* Pautas / Notas generales del profesional para el paciente */}
-              {patientSharedNotes && (
-                <div className="glass-panel p-4 rounded-2xl border border-brand-500/25 bg-brand-500/5 space-y-1.5 text-xs">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300 flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-brand-500 dark:text-brand-400" />
-                    <span>Pautas y Notas del Profesional</span>
-                  </span>
-                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
-                    {patientSharedNotes}
-                  </p>
-                </div>
-              )}
+              {sharedNotesCard}
 
               {/* Profesional evaluador */}
               {evaluator && (

@@ -4,8 +4,10 @@ import { useAuth } from '../../context/AuthContext';
 import { PatientTab } from '../../components/layout/BottomNav';
 import { PatientDashboard } from './PatientDashboard';
 import { Measurement, Patient } from '../../types';
-import { sanitizeMeasurementForPatientView } from '../../db/repositories/antropo-repository.interface';
-import { normalizeNote } from '../../utils/notes';
+import {
+  sanitizeMeasurementForPatientView,
+  sanitizePatientForPatientView,
+} from '../../db/repositories/antropo-repository.interface';
 
 interface PatientPortalViewProps {
   currentTab: PatientTab;
@@ -98,22 +100,15 @@ export const PatientPortalView: React.FC<PatientPortalViewProps> = ({
   const activeReport =
     patientReports.find((r) => r.id === selectedReportId) ?? patientReports[0];
 
-  const normalizedSharedNotes = normalizeNote(activeReport.patient.sharedNotes);
-
-  const mappedPatient: Patient = {
-    id: activeReport.patient.id,
-    name: activeReport.patient.name,
-    email: activeReport.patientEmail,
-    sex: activeReport.patient.sex,
-    birthDate: activeReport.patient.birthDate,
-    isAthlete: activeReport.patient.isAthlete,
-    primaryFatMethod: activeReport.patient.primaryFatMethod,
-    pin: '',
-    ...(normalizedSharedNotes !== undefined ? { sharedNotes: normalizedSharedNotes } : {}),
-    professional: activeReport.professional,
-    createdAt: activeReport.updatedAt,
-    updatedAt: activeReport.updatedAt,
-  };
+  const mappedPatient: Patient = sanitizePatientForPatientView(
+    {
+      ...activeReport.patient,
+      pin: '',
+      createdAt: activeReport.updatedAt,
+      updatedAt: activeReport.updatedAt,
+    },
+    activeReport.professional
+  );
 
   const mappedMeasurements: Measurement[] = activeReport.measurements.map((m) => ({
     ...sanitizeMeasurementForPatientView(m as Measurement),

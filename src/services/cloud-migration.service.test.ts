@@ -351,7 +351,9 @@ describe('cloud-migration.service (fusión aditiva Dexie ↔ Firestore)', () => 
 
     const cloudSnap = await cloudRepo.getSnapshot();
     expect(cloudSnap.patients[0].notes).toBeUndefined();
+    expect('notes' in cloudSnap.patients[0]).toBe(false);
     expect(cloudSnap.patients[0].sharedNotes).toBeUndefined();
+    expect('sharedNotes' in cloudSnap.patients[0]).toBe(false);
     expect(cloudSnap.measurements[0].notes).toBeUndefined();
     expect(cloudSnap.measurements[0].privateNotes).toBeUndefined();
   });

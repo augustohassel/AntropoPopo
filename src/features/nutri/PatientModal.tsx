@@ -95,8 +95,8 @@ export const PatientModal: React.FC<PatientModalProps> = ({
         isAthlete,
         primaryFatMethod,
         pin: pin.trim() || generateRandomPin(),
-        sharedNotes: normalizedShared,
-        notes: normalizedPrivate,
+        ...(normalizedShared !== undefined ? { sharedNotes: normalizedShared } : {}),
+        ...(normalizedPrivate !== undefined ? { notes: normalizedPrivate } : {}),
       });
       onClose();
     } finally {

@@ -105,13 +105,23 @@ export async function migrateAndSyncLocalDataToCloud(
     if (existingById) {
       if ((lp.updatedAt ?? 0) > (existingById.updatedAt ?? 0)) {
         // Respetar explícitamente la remoción de email y notas si local es más reciente
+        const normalizedNotes = normalizeNote(lp.notes);
+        const normalizedSharedNotes = normalizeNote(lp.sharedNotes);
         const merged: Patient = {
           ...existingById,
           ...lp,
           email: lp.email,
-          notes: normalizeNote(lp.notes),
-          sharedNotes: normalizeNote(lp.sharedNotes),
         };
+        if (normalizedNotes !== undefined) {
+          merged.notes = normalizedNotes;
+        } else {
+          delete merged.notes;
+        }
+        if (normalizedSharedNotes !== undefined) {
+          merged.sharedNotes = normalizedSharedNotes;
+        } else {
+          delete merged.sharedNotes;
+        }
         mergedPatientsById.set(lp.id, merged);
         patientsToUpload.push(merged);
         if (remoteHadEmailById.has(lp.id) && !merged.email) {
