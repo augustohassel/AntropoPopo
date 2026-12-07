@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   Share2,
@@ -12,6 +12,10 @@ import {
   Pencil,
   FileText,
   LineChart,
+  Lock,
+  Check,
+  X,
+  AlertTriangle,
 } from 'lucide-react';
 import { FatResult, Measurement, Patient, ProfessionalProfile } from '../../types';
 import {
@@ -36,11 +40,55 @@ import { IsakVariablesTable } from '../../components/common/IsakVariablesTable';
 import { formatSomatotypeCategoryNote } from '../../domain/indicatorHelp';
 import { ShareModal } from './ShareModal';
 import { EditMeasurementModal } from './EditMeasurementModal';
-import { deleteMeasurementFromDb } from '../../db';
+import { deleteMeasurementFromDb, savePatientToDb } from '../../db';
 import { generateCsvTemplate, downloadCsvFile } from '../../utils/csv';
+import {
+  normalizeNote,
+  PRIVATE_NOTE_MAX_LENGTH,
+  SHARED_NOTE_MAX_LENGTH,
+  validateNoteLength,
+} from '../../utils/notes';
+import { NoteField } from '../../components/common/NoteField';
 
 const SECONDARY_ACTION_BTN_CLASS =
   'flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-slate-100/85 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700/60 font-semibold text-xs hover:bg-slate-200 dark:hover:bg-slate-700 transition-all whitespace-nowrap shrink-0';
+
+const NotePairDisplay: React.FC<{
+  visibleNote?: string;
+  privateNote?: string;
+  emptyText: string;
+}> = ({ visibleNote, privateNote, emptyText }) => {
+  if (!visibleNote && !privateNote) {
+    return <p className="text-slate-400 dark:text-slate-500 italic">{emptyText}</p>;
+  }
+
+  return (
+    <div className="space-y-2.5">
+      {visibleNote && (
+        <div className="p-3 rounded-xl bg-brand-500/5 border border-brand-500/20 space-y-1">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand-700 dark:text-brand-300">
+            <Eye className="w-3 h-3" />
+            <span>Visible para el paciente</span>
+          </span>
+          <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
+            {visibleNote}
+          </p>
+        </div>
+      )}
+      {privateNote && (
+        <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/25 space-y-1">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+            <Lock className="w-3 h-3" />
+            <span>Privada · solo profesional</span>
+          </span>
+          <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
+            {privateNote}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
 
 interface FatMethodComparisonCardProps {
   title: string;
@@ -136,6 +184,22 @@ export const MeasurementDetail: React.FC<MeasurementDetailProps> = ({
   const [isDeleting, setIsDeleting] = useState(false);
   const [viewMode, setViewMode] = useState<'detail' | 'evolution'>('detail');
   const [activeHelp, setActiveHelp] = useState<IndicatorHelpTrigger | null>(null);
+  const [isEditingPatientNotes, setIsEditingPatientNotes] = useState(false);
+  const [patientSharedNotesDraft, setPatientSharedNotesDraft] = useState(
+    patient.sharedNotes ?? ''
+  );
+  const [patientPrivateNotesDraft, setPatientPrivateNotesDraft] = useState(
+    patient.notes ?? ''
+  );
+  const [isSavingPatientNotes, setIsSavingPatientNotes] = useState(false);
+  const [patientNotesSaveError, setPatientNotesSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setIsEditingPatientNotes(false);
+    setPatientSharedNotesDraft(patient.sharedNotes ?? '');
+    setPatientPrivateNotesDraft(patient.notes ?? '');
+    setPatientNotesSaveError(null);
+  }, [patient.id]);
 
   const chronological = useMemo(
     () => sortMeasurementsChronological(allPatientMeasurements),
@@ -187,6 +251,71 @@ export const MeasurementDetail: React.FC<MeasurementDetailProps> = ({
       .replace(/[^a-z0-9]/g, '-');
     downloadCsvFile(csv, `plantilla-controles-${sanitizedName}.csv`);
   };
+
+  const patientSharedValidation = validateNoteLength(
+    patientSharedNotesDraft,
+    SHARED_NOTE_MAX_LENGTH,
+    'Las pautas para el paciente'
+  );
+  const patientPrivateValidation = validateNoteLength(
+    patientPrivateNotesDraft,
+    PRIVATE_NOTE_MAX_LENGTH,
+    'Las notas privadas'
+  );
+  const hasPatientNoteErrors =
+    !patientSharedValidation.isValid || !patientPrivateValidation.isValid;
+
+  const handleStartEditPatientNotes = () => {
+    setPatientSharedNotesDraft(patient.sharedNotes ?? '');
+    setPatientPrivateNotesDraft(patient.notes ?? '');
+    setPatientNotesSaveError(null);
+    setIsEditingPatientNotes(true);
+  };
+
+  const handleCancelEditPatientNotes = () => {
+    setIsEditingPatientNotes(false);
+    setPatientNotesSaveError(null);
+  };
+
+  const handleSavePatientNotes = async () => {
+    if (hasPatientNoteErrors || isSavingPatientNotes) return;
+    setIsSavingPatientNotes(true);
+    setPatientNotesSaveError(null);
+    try {
+      const updatedPatient: Patient = {
+        ...patient,
+        updatedAt: Date.now(),
+      };
+      const normalizedShared = normalizeNote(patientSharedNotesDraft);
+      const normalizedPrivate = normalizeNote(patientPrivateNotesDraft);
+
+      if (normalizedShared !== undefined) {
+        updatedPatient.sharedNotes = normalizedShared;
+      } else {
+        delete updatedPatient.sharedNotes;
+      }
+
+      if (normalizedPrivate !== undefined) {
+        updatedPatient.notes = normalizedPrivate;
+      } else {
+        delete updatedPatient.notes;
+      }
+
+      await savePatientToDb(updatedPatient);
+      setIsEditingPatientNotes(false);
+    } catch (err) {
+      setPatientNotesSaveError(
+        err instanceof Error ? err.message : 'No se pudieron guardar las notas del paciente.'
+      );
+    } finally {
+      setIsSavingPatientNotes(false);
+    }
+  };
+
+  const measVisibleNotes = normalizeNote(measurement.notes);
+  const measPrivateNotes = normalizeNote(measurement.privateNotes);
+  const patientVisibleNotes = normalizeNote(patient.sharedNotes);
+  const patientPrivateNotes = normalizeNote(patient.notes);
 
   return (
     <div className="px-3 pt-3 pb-32 sm:px-6 sm:pt-6 lg:pb-12 space-y-4 w-full animate-fade-up">
@@ -522,16 +651,108 @@ export const MeasurementDetail: React.FC<MeasurementDetailProps> = ({
                 title="Variables Antropométricas Cargadas (ISAK Nivel 1)"
               />
 
-              {measurement.notes && (
-                <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+              {/* Notas de la Consulta (Medición actual) */}
+              <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Notas de la Consulta
                   </span>
-                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
-                    {measurement.notes}
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditOpen(true)}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 px-2 py-0.5 rounded-lg hover:bg-brand-500/10 transition-colors"
+                  >
+                    <Pencil className="w-3 h-3" />
+                    <span>{measVisibleNotes || measPrivateNotes ? 'Editar' : 'Agregar'}</span>
+                  </button>
                 </div>
-              )}
+
+                <NotePairDisplay
+                  visibleNote={measVisibleNotes}
+                  privateNote={measPrivateNotes}
+                  emptyText="Sin notas cargadas para esta medición."
+                />
+              </div>
+
+              {/* Notas Generales del Paciente (con edición inline directa durante la consulta) */}
+              <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Notas Generales del Paciente
+                  </span>
+                  {!isEditingPatientNotes && (
+                    <button
+                      type="button"
+                      onClick={handleStartEditPatientNotes}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 px-2 py-0.5 rounded-lg hover:bg-brand-500/10 transition-colors"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>
+                        {patientVisibleNotes || patientPrivateNotes ? 'Editar' : 'Agregar'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                {isEditingPatientNotes ? (
+                  <div className="space-y-3">
+                    <NoteField
+                      visibility="shared"
+                      label="Pautas / Notas Generales"
+                      rows={3}
+                      value={patientSharedNotesDraft}
+                      onChange={setPatientSharedNotesDraft}
+                      maxLength={SHARED_NOTE_MAX_LENGTH}
+                      validation={patientSharedValidation}
+                      placeholder="Objetivos de la etapa, recomendaciones generales, avisos..."
+                    />
+                    <NoteField
+                      visibility="private"
+                      label="Notas Privadas del Consultorio"
+                      rows={3}
+                      value={patientPrivateNotesDraft}
+                      onChange={setPatientPrivateNotesDraft}
+                      maxLength={PRIVATE_NOTE_MAX_LENGTH}
+                      validation={patientPrivateValidation}
+                      placeholder="Observaciones internas del consultorio (nunca visibles para el paciente)..."
+                    />
+
+                    {patientNotesSaveError && (
+                      <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-2 text-rose-600 dark:text-rose-300 text-[11px]">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{patientNotesSaveError}</span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={handleCancelEditPatientNotes}
+                        disabled={isSavingPatientNotes}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>Cancelar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSavePatientNotes}
+                        disabled={hasPatientNoteErrors || isSavingPatientNotes}
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-400 text-slate-950 font-bold disabled:opacity-40 shadow-sm shadow-brand-500/20 transition-all"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{isSavingPatientNotes ? 'Guardando...' : 'Guardar notas'}</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <NotePairDisplay
+                    visibleNote={patientVisibleNotes}
+                    privateNote={patientPrivateNotes}
+                    emptyText="Sin pautas generales ni notas privadas cargadas para este paciente."
+                  />
+                )}
+              </div>
             </div>
           </div>
         </>

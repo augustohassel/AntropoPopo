@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Lock, KeyRound, CheckCircle2, AlertTriangle, Activity } from 'lucide-react';
 import { decryptPayload } from '../../utils/crypto';
 import { SharedReportPayload } from '../../types';
+import { sanitizeSharedReportPayload } from '../../db/repositories/antropo-repository.interface';
 
 interface ImportModalProps {
   isOpen: boolean;
@@ -35,22 +36,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
         throw new Error('Formato de datos no reconocido.');
       }
 
-      const normalizedPayload: SharedReportPayload = {
-        ...payload,
-        patient: {
-          ...payload.patient,
-          pin: '',
-          professional: payload.professional ?? payload.patient.professional,
-          createdAt: payload.patient.createdAt ?? Date.now(),
-          updatedAt: payload.patient.updatedAt ?? Date.now(),
-        },
-        measurements: payload.measurements.map(({ takes: _takes, ...m }) => ({
-          ...m,
-          patientId: payload.patient.id,
-          createdAt: m.createdAt ?? Date.now(),
-          updatedAt: m.updatedAt ?? Date.now(),
-        })),
-      };
+      const normalizedPayload = sanitizeSharedReportPayload(payload);
 
       onUnlockSuccess(normalizedPayload);
     } catch {

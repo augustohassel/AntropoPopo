@@ -71,7 +71,10 @@ export interface Patient {
   primaryFatMethod: FatMethod;
   /** PIN para cifrar los links compartidos (lado nutri) o recordado (lado paciente) */
   pin: string;
+  /** Nota clínica privada de la ficha (solo visible para el profesional) */
   notes?: string;
+  /** Nota o pauta general visible para el paciente en todos los canales */
+  sharedNotes?: string;
   /** Sólo en modo paciente: quién lo midió */
   professional?: ProfessionalProfile;
   createdAt: number;
@@ -88,7 +91,10 @@ export interface Measurement {
   takes?: Takes;
   /** Valor final por variable (media de 2 / mediana de 3) */
   finals: Finals;
+  /** Nota o devolución de la consulta visible para el paciente */
   notes?: string;
+  /** Nota clínica privada de la consulta (solo visible para el profesional) */
+  privateNotes?: string;
   formulaVersion: number;
   createdAt: number;
   updatedAt: number;
@@ -168,6 +174,9 @@ export interface SharedReportPayload {
   exportedAt: string;
 }
 
+/** Medición sanitizada para vistas del paciente (sin tomas crudas `takes` ni notas privadas `privateNotes`) */
+export type SanitizedMeasurement = Omit<Measurement, 'takes' | 'privateNotes'>;
+
 /** Proyección sanitizada de solo lectura almacenada en /patientReports/{nutritionistUid}_{patientId} */
 export interface PatientReportProjection {
   /** ID determinístico: `${nutritionistUid}_${patientId}` */
@@ -183,10 +192,12 @@ export interface PatientReportProjection {
     birthDate: string;
     isAthlete: boolean;
     primaryFatMethod: FatMethod;
+    /** Pautas o notas generales visibles para el paciente */
+    sharedNotes?: string;
   };
   professional?: ProfessionalProfile;
-  /** Mediciones sanitizadas sin tomas crudas (`takes`) */
-  measurements: Array<Omit<Measurement, 'takes'>>;
+  /** Mediciones sanitizadas sin tomas crudas (`takes`) ni notas privadas (`privateNotes`) */
+  measurements: SanitizedMeasurement[];
   updatedAt: number;
 }
 

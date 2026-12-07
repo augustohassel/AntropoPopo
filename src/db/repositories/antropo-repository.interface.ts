@@ -1,4 +1,12 @@
-import { Measurement, Patient, PatientReportProjection, ProfessionalProfile } from '../../types';
+import {
+  Measurement,
+  Patient,
+  PatientReportProjection,
+  ProfessionalProfile,
+  SanitizedMeasurement,
+  SharedReportPayload,
+} from '../../types';
+import { normalizeNote } from '../../utils/notes';
 
 export interface RepositoryError {
   code: string;
@@ -79,7 +87,174 @@ export function buildPatientReportId(nutritionistUid: string, patientId: string)
 }
 
 /**
- * Construye una proyección sanitizada (sin `pin` ni tomas crudas `takes`)
+ * Sanitiza un objeto `Measurement` eliminando estrictamente tomas crudas (`takes`)
+ * y notas privadas del profesional (`privateNotes`), conservando solo `notes` no vacía.
+ */
+export function sanitizeMeasurementForPatientView(
+  measurement: Measurement
+): SanitizedMeasurement {
+  const normalizedNotes = normalizeNote(measurement.notes);
+  return {
+    id: measurement.id,
+    patientId: measurement.patientId,
+    date: measurement.date,
+    protocol: measurement.protocol,
+    finals: measurement.finals,
+    ...(normalizedNotes !== undefined ? { notes: normalizedNotes } : {}),
+    formulaVersion: measurement.formulaVersion,
+    createdAt: measurement.createdAt,
+    updatedAt: measurement.updatedAt,
+  };
+}
+
+/**
+ * Sanitiza un objeto `Patient` para la proyección `/patientReports` (sin `pin`, `email` ni `notes` privadas).
+ */
+export function sanitizePatientForPatientReport(
+  patient: Pick<
+    Patient,
+    'id' | 'name' | 'sex' | 'birthDate' | 'isAthlete' | 'primaryFatMethod' | 'sharedNotes'
+  >
+): PatientReportProjection['patient'] {
+  const normalizedSharedNotes = normalizeNote(patient.sharedNotes);
+  return {
+    id: patient.id,
+    name: patient.name,
+    sex: patient.sex,
+    birthDate: patient.birthDate,
+    isAthlete: patient.isAthlete,
+    primaryFatMethod: patient.primaryFatMethod,
+    ...(normalizedSharedNotes !== undefined ? { sharedNotes: normalizedSharedNotes } : {}),
+  };
+}
+
+/**
+ * Sanitiza un objeto `Patient` para canales efímeros/preview del paciente (`#import=`, `ImportModal` y *"Ver como paciente"*).
+ * Excluye estrictamente `notes` privadas, `email` y vacía `pin`.
+ */
+export function sanitizePatientForPatientView(
+  patient: Patient,
+  professional?: ProfessionalProfile
+): Patient {
+  const normalizedSharedNotes = normalizeNote(patient.sharedNotes);
+  const resolvedProfessional = professional ?? patient.professional;
+  return {
+    id: patient.id,
+    name: patient.name,
+    sex: patient.sex,
+    birthDate: patient.birthDate,
+    isAthlete: patient.isAthlete,
+    primaryFatMethod: patient.primaryFatMethod,
+    pin: '',
+    ...(normalizedSharedNotes !== undefined ? { sharedNotes: normalizedSharedNotes } : {}),
+    ...(resolvedProfessional ? { professional: resolvedProfessional } : {}),
+    createdAt: patient.createdAt,
+    updatedAt: patient.updatedAt,
+  };
+}
+
+/**
+ * Aplica sanitización defensiva sobre un documento leído desde `/patientReports`.
+ */
+export function sanitizePatientReportProjection(
+  raw: PatientReportProjection
+): PatientReportProjection {
+  return {
+    id: raw.id,
+    nutritionistUid: raw.nutritionistUid,
+    patientId: raw.patientId,
+    patientEmail: raw.patientEmail,
+    patient: sanitizePatientForPatientReport(raw.patient),
+    ...(raw.professional ? { professional: raw.professional } : {}),
+    measurements: (raw.measurements ?? []).map((m) =>
+      sanitizeMeasurementForPatientView(m as Measurement)
+    ),
+    updatedAt: raw.updatedAt,
+  };
+}
+
+/**
+ * Construye el payload sanitizado para compartir vía enlace cifrado `#import=` (`ShareModal`).
+ * Excluye `pin`, `email`, `patient.notes`, `measurement.takes` y `measurement.privateNotes`.
+ */
+export function buildSharedReportPayload(
+  patient: Patient,
+  measurements: Measurement[],
+  professional?: ProfessionalProfile,
+  exportedAt: string = new Date().toISOString()
+): {
+  patient: PatientReportProjection['patient'];
+  professional?: ProfessionalProfile;
+  measurements: SanitizedMeasurement[];
+  exportedAt: string;
+} {
+  return {
+    patient: sanitizePatientForPatientReport(patient),
+    ...(professional ? { professional } : {}),
+    measurements: measurements
+      .filter((m) => m.patientId === patient.id)
+      .map((m) => sanitizeMeasurementForPatientView(m)),
+    exportedAt,
+  };
+}
+
+/**
+ * Sanitiza defensivamente un payload descifrado desde un enlace `#import=` (`ImportModal` o `sessionStorage`).
+ * Garantiza que incluso enlaces legados o manipulados nunca expongan `pin`, `patient.notes`, `takes` ni `privateNotes`.
+ */
+export function sanitizeSharedReportPayload(
+  raw: SharedReportPayload,
+  now: number = Date.now()
+): SharedReportPayload {
+  const sanitizedPatient = sanitizePatientForPatientView(
+    {
+      ...raw.patient,
+      createdAt: raw.patient.createdAt ?? now,
+      updatedAt: raw.patient.updatedAt ?? now,
+    },
+    raw.professional ?? raw.patient.professional
+  );
+
+  const sanitizedMeasurements: Measurement[] = (raw.measurements ?? []).map((m) => {
+    const clean = sanitizeMeasurementForPatientView({
+      ...m,
+      patientId: raw.patient.id,
+      createdAt: m.createdAt ?? now,
+      updatedAt: m.updatedAt ?? now,
+    });
+    return clean;
+  });
+
+  return {
+    patient: sanitizedPatient,
+    ...(raw.professional ? { professional: raw.professional } : {}),
+    measurements: sanitizedMeasurements,
+    exportedAt: raw.exportedAt,
+  };
+}
+
+/**
+ * Construye los datos sanitizados para el preview *"Ver como paciente"* en `App.tsx`.
+ * Excluye estrictamente `pin`, `email`, `patient.notes`, `takes` y `privateNotes`.
+ */
+export function buildPatientPreviewData(
+  patient: Patient,
+  measurements: Measurement[],
+  professional?: ProfessionalProfile
+): {
+  patient: Patient;
+  measurements: SanitizedMeasurement[];
+} {
+  return {
+    patient: sanitizePatientForPatientView(patient, professional),
+    measurements: measurements
+      .filter((m) => m.patientId === patient.id)
+      .map((m) => sanitizeMeasurementForPatientView(m)),
+  };
+}
+
+/**
+ * Construye una proyección sanitizada (sin `pin`, sin `notes` privadas, sin `takes` ni `privateNotes`)
  * apta para `/patientReports/{nutritionistUid}_{patientId}`.
  * Devuelve `null` si el paciente no tiene un correo electrónico válido.
  */
@@ -94,19 +269,9 @@ export function buildPatientReportProjection(
     return null;
   }
 
-  const sanitizedMeasurements: Array<Omit<Measurement, 'takes'>> = measurements
+  const sanitizedMeasurements: SanitizedMeasurement[] = measurements
     .filter((m) => m.patientId === patient.id)
-    .map((m) => ({
-      id: m.id,
-      patientId: m.patientId,
-      date: m.date,
-      protocol: m.protocol,
-      finals: m.finals,
-      ...(m.notes !== undefined ? { notes: m.notes } : {}),
-      formulaVersion: m.formulaVersion,
-      createdAt: m.createdAt,
-      updatedAt: m.updatedAt,
-    }));
+    .map((m) => sanitizeMeasurementForPatientView(m));
 
   const sanitizedProfessional: ProfessionalProfile | undefined = professional
     ? {
@@ -122,14 +287,7 @@ export function buildPatientReportProjection(
     nutritionistUid,
     patientId: patient.id,
     patientEmail: normalizedEmail,
-    patient: {
-      id: patient.id,
-      name: patient.name,
-      sex: patient.sex,
-      birthDate: patient.birthDate,
-      isAthlete: patient.isAthlete,
-      primaryFatMethod: patient.primaryFatMethod,
-    },
+    patient: sanitizePatientForPatientReport(patient),
     ...(sanitizedProfessional ? { professional: sanitizedProfessional } : {}),
     measurements: sanitizedMeasurements,
     updatedAt: Date.now(),

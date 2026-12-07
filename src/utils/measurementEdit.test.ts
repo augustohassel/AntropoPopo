@@ -219,6 +219,35 @@ describe('measurementEdit utilities', () => {
       expect(updated.finals.weight).toBe(81.5);
       expect(updated.finals.height).toBe(182);
       expect(updated.updatedAt).toBe(3000);
+      expect(updated.notes).toBe('Nota anterior');
+    });
+
+    it('guarda privateNotes normalizada y elimina notes/privateNotes cuando quedan vacías o solo espacios', () => {
+      const updatedWithPrivate = prepareUpdatedMeasurement({
+        original: { ...original, privateNotes: 'Observación previa' },
+        date: '2026-10-03',
+        notes: '   ',
+        privateNotes: '  Observación clínica actualizada  ',
+        takes: original.takes,
+        now: 4000,
+      });
+
+      expect(updatedWithPrivate.notes).toBeUndefined();
+      expect('notes' in updatedWithPrivate).toBe(false);
+      expect(updatedWithPrivate.privateNotes).toBe('Observación clínica actualizada');
+
+      const clearedPrivate = prepareUpdatedMeasurement({
+        original: updatedWithPrivate,
+        date: '2026-10-03',
+        notes: 'Devolución visible',
+        privateNotes: '   \n  ',
+        takes: original.takes,
+        now: 5000,
+      });
+
+      expect(clearedPrivate.notes).toBe('Devolución visible');
+      expect(clearedPrivate.privateNotes).toBeUndefined();
+      expect('privateNotes' in clearedPrivate).toBe(false);
     });
   });
 });

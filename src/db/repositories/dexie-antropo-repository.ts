@@ -5,6 +5,7 @@ import {
   IAntropoRepository,
   normalizePatientEmail,
 } from './antropo-repository.interface';
+import { normalizeMeasurementNotes, normalizePatientNotes } from '../../utils/notes';
 
 export class DexieAntropoRepository implements IAntropoRepository {
   readonly mode = 'local' as const;
@@ -38,21 +39,23 @@ export class DexieAntropoRepository implements IAntropoRepository {
   }
 
   async savePatient(patient: Patient): Promise<Patient> {
-    const canonical: Patient = {
+    const canonical: Patient = normalizePatientNotes({
       ...patient,
       email: normalizePatientEmail(patient.email),
       updatedAt: patient.updatedAt ?? Date.now(),
-    };
+    });
     await this.database.patients.put(canonical);
     return canonical;
   }
 
   async bulkSavePatients(patients: Patient[]): Promise<void> {
     if (patients.length === 0) return;
-    const normalized = patients.map((p) => ({
-      ...p,
-      email: normalizePatientEmail(p.email),
-    }));
+    const normalized = patients.map((p) =>
+      normalizePatientNotes({
+        ...p,
+        email: normalizePatientEmail(p.email),
+      })
+    );
     await this.database.patients.bulkPut(normalized);
   }
 
@@ -73,17 +76,18 @@ export class DexieAntropoRepository implements IAntropoRepository {
   }
 
   async saveMeasurement(measurement: Measurement): Promise<Measurement> {
-    const canonical: Measurement = {
+    const canonical: Measurement = normalizeMeasurementNotes({
       ...measurement,
       updatedAt: measurement.updatedAt ?? Date.now(),
-    };
+    });
     await this.database.measurements.put(canonical);
     return canonical;
   }
 
   async bulkSaveMeasurements(measurements: Measurement[]): Promise<void> {
     if (measurements.length === 0) return;
-    await this.database.measurements.bulkPut(measurements);
+    const normalized = measurements.map((m) => normalizeMeasurementNotes(m));
+    await this.database.measurements.bulkPut(normalized);
   }
 
   async deleteMeasurement(measurementId: string): Promise<void> {

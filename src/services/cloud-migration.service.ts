@@ -5,6 +5,7 @@ import {
   isValidEmail,
   normalizePatientEmail,
 } from '../db/repositories/antropo-repository.interface';
+import { normalizeNote, normalizePatientNotes } from '../utils/notes';
 
 export interface CloudMigrationResult {
   profileSynced: boolean;
@@ -103,12 +104,14 @@ export async function migrateAndSyncLocalDataToCloud(
     const existingById = mergedPatientsById.get(lp.id);
     if (existingById) {
       if ((lp.updatedAt ?? 0) > (existingById.updatedAt ?? 0)) {
-        // Respetar explícitamente la remoción de email si local es más reciente
-        const merged: Patient = {
+        // Respetar explícitamente la remoción de email y notas si local es más reciente
+        const merged: Patient = normalizePatientNotes({
           ...existingById,
           ...lp,
           email: lp.email,
-        };
+          notes: lp.notes,
+          sharedNotes: lp.sharedNotes,
+        });
         mergedPatientsById.set(lp.id, merged);
         patientsToUpload.push(merged);
         if (remoteHadEmailById.has(lp.id) && !merged.email) {
@@ -123,12 +126,21 @@ export async function migrateAndSyncLocalDataToCloud(
     if (matchingRemoteId) {
       patientIdRemap.set(lp.id, matchingRemoteId);
       const existingRemote = mergedPatientsById.get(matchingRemoteId)!;
-      if (!existingRemote.email && lp.email) {
-        const enriched: Patient = {
+      const localNotes = normalizeNote(lp.notes);
+      const localSharedNotes = normalizeNote(lp.sharedNotes);
+      const shouldEnrichEmail = !existingRemote.email && Boolean(lp.email);
+      const shouldEnrichNotes = !normalizeNote(existingRemote.notes) && localNotes !== undefined;
+      const shouldEnrichSharedNotes =
+        !normalizeNote(existingRemote.sharedNotes) && localSharedNotes !== undefined;
+
+      if (shouldEnrichEmail || shouldEnrichNotes || shouldEnrichSharedNotes) {
+        const enriched: Patient = normalizePatientNotes({
           ...existingRemote,
-          email: lp.email,
+          ...(shouldEnrichEmail ? { email: lp.email } : {}),
+          ...(shouldEnrichNotes ? { notes: localNotes } : {}),
+          ...(shouldEnrichSharedNotes ? { sharedNotes: localSharedNotes } : {}),
           updatedAt: Math.max(existingRemote.updatedAt ?? 0, lp.updatedAt ?? Date.now()),
-        };
+        });
         mergedPatientsById.set(matchingRemoteId, enriched);
         patientsToUpload.push(enriched);
       }
